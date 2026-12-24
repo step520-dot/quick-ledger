@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="快手記帳" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)" />
+  <title>快手記帳</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- Visual Screen-Edge Alarm Flash Overlay -->
+  <div id="alarm-flash" class="pointer-events-none fixed inset-0 z-50 opacity-0"
+    style="box-shadow: inset 0 0 0 6px var(--error), inset 0 0 42px color-mix(in srgb, var(--error) 45%, transparent);"></div>
+
+  <!-- App Shell -->
+  <div class="max-w-md mx-auto min-h-screen flex flex-col pb-28">
+    <!-- Minimal Header -->
+    <header class="sticky top-0 z-20 bg-[var(--background)]/95 backdrop-blur border-b border-[var(--border)] px-4 py-2.5 safe-top flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1 min-w-0">
+        <button id="btn-prev-cycle" type="button" title="上一期"
+          class="w-8 h-8 rounded-lg chip-tint flex items-center justify-center cursor-pointer transition-colors shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m15 19-7-7 7-7"/>
+          </svg>
+        </button>
+        <div class="px-1.5 min-w-0">
+          <p id="selected-cycle-label" class="text-sm font-semibold leading-tight tabular-nums truncate"></p>
+          <p id="selected-cycle-range" class="text-xs text-[var(--muted-foreground)] leading-tight tabular-nums truncate"></p>
+        </div>
+        <button id="btn-next-cycle" type="button" title="下一期"
+          class="w-8 h-8 rounded-lg chip-tint flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/>
+          </svg>
+        </button>
+        <button id="btn-jump-today" type="button"
+          class="hidden text-xs font-medium px-2 py-1 ml-1 rounded-lg bg-[var(--content)] text-[var(--foreground)] cursor-pointer shrink-0">
+          今期
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-sound-toggle" type="button" title="開關超支警號聲效"
+          class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--card)] flex items-center justify-center hover:bg-[var(--content)] transition-colors cursor-pointer">
+          <span id="sound-icon" aria-hidden="true"></span>
+        </button>
+        <button id="btn-open-settings" type="button" title="設定"
+          class="h-8 w-8 rounded-lg border border-[var(--border)] bg-[var(--card)] flex items-center justify-center hover:bg-[var(--content)] transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Overspending Alarm Banner -->
+    <div id="alarm-banner" class="hidden mx-4 mt-3 rounded-xl border p-3 transition-all">
+      <div class="flex items-start justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <div id="alarm-badge-icon" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"></div>
+          <div class="min-w-0">
+            <p id="alarm-title" class="text-sm font-semibold leading-snug"></p>
+            <p id="alarm-desc" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="btn-test-siren" type="button"
+          class="shrink-0 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--content)] transition-colors cursor-pointer">
+          試響聲
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="px-4 pt-3.5 space-y-4 flex-1">
+      <!-- ==================== TAB 1: 記帳 ==================== -->
+      <section id="view-home" class="space-y-4">
+        <!-- 1. Compact Hero Spending Status -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p id="label-cycle-expense" class="text-xs text-[var(--muted-foreground)] font-medium">今期已洗</p>
+              <p id="stat-cycle-expense" class="text-3xl font-bold tracking-tight tabular-nums mt-0.5">HK$0</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p id="budget-percent-label" class="text-sm font-bold tabular-nums">0%</p>
+              <p id="budget-remaining-text" class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-[var(--content)] overflow-hidden relative">
+            <div id="budget-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%;"></div>
+            <div id="budget-threshold-mark" class="absolute top-0 bottom-0 w-0.5 bg-[var(--foreground)]/30" style="left: 80%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 text-xs pt-0.5">
+            <span id="pulse-daily-safe" class="font-medium tabular-nums truncate"></span>
+            <button id="btn-goto-accounts" type="button"
+              class="shrink-0 text-[var(--muted-foreground)] hover:text-[var(--foreground)] tabular-nums transition-colors cursor-pointer">
+              <span id="mini-accounts-line"></span> →
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Minimal 3-Second Entry Box -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <form id="form-smart" class="space-y-2">
+            <div class="flex gap-2">
+              <input id="input-smart" type="text" autocomplete="off"
+                placeholder="輸入買左咩同價錢（例：譚仔 58）"
+                class="flex-1 min-w-0 h-12 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+              <button id="btn-smart-submit" type="submit"
+                class="h-12 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold shrink-0 hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer">
+                記帳
+              </button>
+            </div>
+          </form>
+
+          <form id="form-twofield" class="hidden space-y-2.5">
+            <div class="grid grid-cols-12 gap-2">
+              <input id="input-item" type="text" autocomplete="off"
+                placeholder="項目（例：午餐）"
+                class="col-span-7 h-12 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+              <div class="col-span-5 relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] font-medium">HK$</span>
+                <input id="input-amount" type="number" inputmode="decimal" step="0.1" min="0"
+                  placeholder="價錢"
+                  class="w-full h-12 pl-10 pr-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+            </div>
+            <button type="submit"
+              class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer">
+              即時記一筆
+            </button>
+          </form>
+
+          <div class="flex items-center justify-between gap-2 text-xs min-h-[24px]">
+            <div id="smart-preview" class="text-[var(--muted-foreground)] truncate flex-1"></div>
+            <button id="btn-toggle-options" type="button"
+              class="shrink-0 px-2.5 py-1 rounded-lg chip-tint text-[var(--foreground)] font-medium flex items-center gap-1 transition-colors cursor-pointer">
+              <span id="options-summary-pill">支出 · 中銀 · 今日</span>
+              <svg id="options-chevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19 9-7 7-7-7"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Collapsible Options Drawer -->
+          <div id="entry-options-drawer" class="hidden pt-2.5 border-t border-[var(--card-border)] space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
+                <button id="type-expense" type="button" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">支出</button>
+                <button id="type-income" type="button" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">收入</button>
+                <button id="type-other-tf" type="button" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">轉帳俾人</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
+                <button id="acc-boc" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">中銀</button>
+                <button id="acc-hangseng" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">恒生</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div id="entry-day-group" class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
+                <button id="day-today" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">今日</button>
+                <button id="day-yesterday" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">尋日</button>
+              </div>
+              <span id="entry-cycle-hint" class="hidden text-xs text-[var(--muted-foreground)] font-medium"></span>
+              <button id="btn-toggle-input-mode" type="button"
+                class="px-2.5 py-1 rounded-lg chip-tint text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer ml-auto">
+                轉用兩格輸入
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick-Prefill Chips -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <div id="quick-chips" class="flex items-center gap-1.5"></div>
+            <button id="btn-add-chip" type="button" title="自訂常用項目"
+              class="shrink-0 px-2.5 py-1 rounded-full text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] border border-dashed border-[var(--border)] cursor-pointer">
+              + 自訂
+            </button>
+          </div>
+          <form id="form-custom-chip" class="hidden flex items-center gap-1.5">
+            <input id="input-custom-chip" type="text" maxlength="14" placeholder="新增常用項目（例：下午茶）"
+              class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+            <button type="submit" class="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">加入</button>
+            <button id="btn-cancel-chip" type="button" class="h-8 px-2 rounded-lg chip-tint text-xs text-[var(--muted-foreground)] cursor-pointer">取消</button>
+          </form>
+        </div>
+
+        <!-- 3. Clean Daily-Grouped Ledger -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 border-b border-[var(--card-border)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 id="tx-section-title" class="text-sm font-semibold truncate">本期紀錄</h2>
+                <span id="tx-today-pill" class="text-xs text-[var(--muted-foreground)] tabular-nums shrink-0"></span>
+              </div>
+              <button id="btn-toggle-search" type="button" title="搜尋及篩選紀錄"
+                class="h-8 px-2.5 rounded-lg chip-tint text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] flex items-center gap-1.5 cursor-pointer shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0Z"/>
+                </svg>
+                <span>搜尋</span>
+              </button>
+            </div>
+
+            <div id="search-drawer" class="hidden space-y-2 pt-0.5">
+              <div class="flex items-center gap-2">
+                <input id="input-search" type="search" autocomplete="off"
+                  placeholder="輸入關鍵字、分類或戶口（例：譚仔、醫療）"
+                  class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+                <button id="btn-search-scope" type="button"
+                  class="h-9 px-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--muted-foreground)] shrink-0 cursor-pointer">
+                  只搵本期
+                </button>
+              </div>
+              <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5 text-xs">
+                <button data-filter="all" type="button" class="filter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">全部</button>
+                <button data-filter="expense" type="button" class="filter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">支出</button>
+                <button data-filter="income" type="button" class="filter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">收入</button>
+                <button data-filter="transfer" type="button" class="filter-btn px-2.5 py-1 rounded-md font-medium cursor-pointer">自己互轉</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tx-grouped-list"></div>
+          <div id="tx-empty" class="hidden px-4 py-8 text-center text-xs text-[var(--muted-foreground)]">
+            暫時未有紀錄，喺上面輸入第一筆消費即可開始！
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: 對比 ==================== -->
+      <section id="view-stats" class="hidden space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">近 6 個出糧期對比</h2>
+              <p id="stats-cycle-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            </div>
+            <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5 text-xs shrink-0">
+              <button data-chart-mode="expense" type="button" class="chart-mode-btn px-2 py-1 rounded-md font-medium cursor-pointer">支出</button>
+              <button data-chart-mode="both" type="button" class="chart-mode-btn px-2 py-1 rounded-md font-medium cursor-pointer">收支</button>
+              <button data-chart-mode="savings" type="button" class="chart-mode-btn px-2 py-1 rounded-md font-medium cursor-pointer">儲蓄</button>
+            </div>
+          </div>
+
+          <div id="multi-cycle-chart" class="relative pt-4 pb-1"></div>
+          <div id="chart-legend" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]"></div>
+          <div id="chart-selected-detail" class="rounded-xl bg-[var(--content)] p-3 space-y-2"></div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">期均支出</p>
+              <p id="kpi-avg-expense" class="text-sm font-semibold tabular-nums mt-0.5">HK$0</p>
+            </div>
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">平均儲蓄率</p>
+              <p id="kpi-avg-savings" class="text-sm font-semibold tabular-nums mt-0.5" style="color: var(--success);">-</p>
+            </div>
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">超支期數</p>
+              <p id="kpi-over-count" class="text-sm font-semibold tabular-nums mt-0.5">0/6</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="stats-cat-title" class="text-sm font-semibold">錢洗咗去邊？</h2>
+              <p id="stats-cat-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            </div>
+            <span id="stats-total-badge" class="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-lg bg-[var(--content)] shrink-0"></span>
+          </div>
+          <div id="category-bars" class="space-y-3.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: 戶口 ==================== -->
+      <section id="view-accounts" class="hidden space-y-4">
+        <!-- 1. Dual Account Balances -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs text-[var(--muted-foreground)]">兩個戶口總現金</p>
+              <p id="stat-total-cash" class="text-2xl font-bold tabular-nums leading-tight mt-0.5">HK$0</p>
+            </div>
+            <button id="btn-open-calibrate" type="button"
+              class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:opacity-85 cursor-pointer">
+              校準餘額
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div id="card-boc" class="rounded-xl bg-[var(--content)] border border-transparent p-3 space-y-1 transition-all">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-semibold">中銀</span>
+                <span class="text-xs text-[var(--muted-foreground)]">出糧 / 日常</span>
+              </div>
+              <p id="bal-boc" class="text-base font-bold tabular-nums">HK$0</p>
+              <p id="boc-status-hint" class="text-xs text-[var(--muted-foreground)] truncate"></p>
+            </div>
+            <div class="rounded-xl bg-[var(--content)] border border-transparent p-3 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-semibold">恒生</span>
+                <span class="text-xs text-[var(--muted-foreground)]">備用現金</span>
+              </div>
+              <p id="bal-hangseng" class="text-base font-bold tabular-nums" style="color: var(--success);">HK$0</p>
+              <p id="hs-cycle-net" class="text-xs text-[var(--muted-foreground)] tabular-nums truncate"></p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[var(--card-border)]">
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">本期收入</p>
+              <p id="acc-cycle-income" class="text-sm font-semibold tabular-nums mt-0.5" style="color: var(--success);">+HK$0</p>
+            </div>
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">本期支出</p>
+              <p id="acc-cycle-expense" class="text-sm font-semibold tabular-nums mt-0.5">HK$0</p>
+            </div>
+            <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
+              <p class="text-xs text-[var(--muted-foreground)]">儲蓄率</p>
+              <p id="acc-savings-rate" class="text-sm font-semibold tabular-nums mt-0.5">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Transfers -->
+        <form id="form-transfer" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-semibold">戶口轉帳</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">中銀↔恒生互轉唔計支出；過數俾其他人會計入「轉帳他人」</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="dir-boc-hs" type="button" class="p-2.5 rounded-xl border text-left transition-all cursor-pointer">
+              <p class="text-xs font-semibold">中銀 → 恒生</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">存備用 · 唔計支出</p>
+            </button>
+            <button id="dir-hs-boc" type="button" class="p-2.5 rounded-xl border text-left transition-all cursor-pointer">
+              <p class="text-xs font-semibold">恒生 → 中銀</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">轉返用 · 唔計支出</p>
+            </button>
+          </div>
+
+          <button id="dir-to-other" type="button"
+            class="w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold">轉帳俾其他人（FPS / PayMe / 過數）</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">過數俾朋友或屋企人 · 計入支出</p>
+            </div>
+            <span class="shrink-0 text-xs px-2 py-0.5 rounded-md bg-[var(--content)] text-[var(--muted-foreground)] font-medium">計支出</span>
+          </button>
+
+          <div id="transfer-other-account-row" class="hidden flex items-center justify-between gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">由邊個戶口過數：</span>
+            <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
+              <button id="tf-from-boc" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all">中銀</button>
+              <button id="tf-from-hs" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all">恒生</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-5 relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] font-medium">HK$</span>
+              <input id="input-transfer-amount" type="number" inputmode="decimal" step="1" min="0" placeholder="金額"
+                class="w-full h-11 pl-10 pr-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <input id="input-transfer-note" type="text" autocomplete="off" placeholder="備註（可留空）"
+              class="col-span-7 h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+
+          <div id="tf-amount-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+
+          <button id="btn-transfer-submit" type="submit"
+            class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+            確認自己互轉（唔計入支出）
+          </button>
+        </form>
+
+        <!-- 3. Monthly 28th Payday Recurring Checklist -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold">出糧日固定收支（一鍵入帳）</h2>
+              <p id="recurring-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+            </div>
+            <button id="btn-toggle-add-rec" type="button"
+              class="text-xs font-medium px-2.5 py-1 rounded-lg chip-tint text-[var(--foreground)] cursor-pointer shrink-0">
+              + 新增
+            </button>
+          </div>
+
+          <form id="form-add-recurring" class="hidden space-y-2 pb-2 border-b border-[var(--card-border)]">
+            <div class="grid grid-cols-12 gap-1.5">
+              <select id="rec-type" class="col-span-4 h-9 px-2 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-medium">
+                <option value="expense">中銀支出</option>
+                <option value="income">中銀出糧/收入</option>
+                <option value="transfer">中銀→恒生備用</option>
+              </select>
+              <input id="rec-title" type="text" placeholder="項目名"
+                class="col-span-4 h-9 px-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+              <input id="rec-amount" type="number" inputmode="decimal" step="1" min="0" placeholder="金額"
+                class="col-span-4 h-9 px-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <button type="submit"
+              class="w-full h-9 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:opacity-90 cursor-pointer">
+              加入固定清單
+            </button>
+          </form>
+
+          <div id="recurring-list" class="space-y-2"></div>
+
+          <button id="btn-apply-recurring" type="button"
+            class="w-full h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+            一鍵入帳所選項目
+          </button>
+        </div>
+
+        <!-- 4. Backup, Restore & Start Fresh Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div>
+            <h3 class="text-sm font-semibold">資料備份同還原</h3>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">資料儲喺呢部手機，換機前可匯出 JSON 備份還原</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-export-json" type="button"
+              class="h-9 px-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-semibold hover:opacity-85 cursor-pointer">
+              備份 JSON
+            </button>
+            <label for="input-import-json"
+              class="h-9 px-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-semibold hover:opacity-85 cursor-pointer flex items-center justify-center">
+              還原 JSON
+            </label>
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btn-export-csv-acc" type="button"
+              class="h-9 px-2 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-semibold hover:opacity-85 cursor-pointer">
+              匯出 CSV
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3-Tab Bottom Navigation (with iOS Home Indicator Safe Area) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-20 bg-[var(--card)]/95 backdrop-blur border-t border-[var(--border)] safe-bottom">
+      <div class="max-w-md mx-auto grid grid-cols-3 px-3 pt-2 pb-2 gap-1.5">
+        <button id="nav-home" type="button"
+          class="flex items-center justify-center gap-1.5 h-11 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6"/>
+          </svg>
+          記帳
+        </button>
+        <button id="nav-stats" type="button"
+          class="flex items-center justify-center gap-1.5 h-11 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+          </svg>
+          對比
+        </button>
+        <button id="nav-accounts" type="button"
+          class="flex items-center justify-center gap-1.5 h-11 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1m0-4h-5a2 2 0 1 0 0 4h5v-4Z"/>
+          </svg>
+          戶口
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Toast with Undo -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-40 hidden max-w-sm w-[calc(100%-2rem)]">
+    <div id="toast-box" class="rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg flex items-center justify-between gap-2 bg-[var(--card)] border-[var(--border)]">
+      <span id="toast-text" class="leading-snug"></span>
+      <button id="toast-undo-btn" type="button"
+        class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+        復原
+      </button>
+    </div>
+  </div>
+
+  <!-- CALIBRATE BALANCES MODAL -->
+  <div id="modal-calibrate" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-semibold">校準戶口現有餘額</h2>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">直接填銀行 App 現時結餘即可對齊</p>
+        </div>
+        <button id="btn-close-calibrate" type="button" class="w-8 h-8 rounded-lg chip-tint flex items-center justify-center cursor-pointer" aria-label="關閉">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="cal-boc" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">中銀（出糧 / 日常）結餘（HK$）</label>
+          <input id="cal-boc" type="number" inputmode="decimal" step="0.1"
+            class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+        <div>
+          <label for="cal-hs" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">恒生（備用現金）結餘（HK$）</label>
+          <input id="cal-hs" type="number" inputmode="decimal" step="0.1"
+            class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+      </div>
+      <button id="btn-save-calibrate" type="button"
+        class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+        對齊戶口餘額
+      </button>
+    </div>
+  </div>
+
+  <!-- EDIT TRANSACTION MODAL -->
+  <div id="modal-edit" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">修改紀錄</h2>
+        <button id="btn-close-edit" type="button" class="w-8 h-8 rounded-lg chip-tint flex items-center justify-center cursor-pointer" aria-label="關閉">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="inline-flex rounded-xl bg-[var(--content)] p-1">
+          <button id="edit-type-expense" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">支出</button>
+          <button id="edit-type-income" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">收入</button>
+          <button id="edit-type-transfer" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">自己互轉</button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-7">
+            <label for="edit-title" class="block text-xs text-[var(--muted-foreground)] mb-1">項目 / 備註</label>
+            <input id="edit-title" type="text"
+              class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div class="col-span-5">
+            <label for="edit-amount" class="block text-xs text-[var(--muted-foreground)] mb-1">金額（HK$）</label>
+            <input id="edit-amount" type="number" inputmode="decimal" step="0.1" min="0"
+              class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="edit-date" class="block text-xs text-[var(--muted-foreground)] mb-1">日期</label>
+            <input id="edit-date" type="date"
+              class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div id="edit-account-wrap">
+            <label for="edit-account" class="block text-xs text-[var(--muted-foreground)] mb-1">戶口</label>
+            <select id="edit-account" class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm">
+              <option value="boc">中銀（出糧 / 日常）</option>
+              <option value="hangseng">恒生（備用現金）</option>
+            </select>
+          </div>
+          <div id="edit-transfer-dir-wrap" class="hidden">
+            <label for="edit-transfer-dir" class="block text-xs text-[var(--muted-foreground)] mb-1">互轉方向</label>
+            <select id="edit-transfer-dir" class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm">
+              <option value="boc_to_hs">中銀 → 恒生</option>
+              <option value="hs_to_boc">恒生 → 中銀</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="edit-category-wrap" class="space-y-2">
+          <p class="text-xs text-[var(--muted-foreground)]">分類（改完會自動記住，下次打同一個名自動識分）</p>
+          <div id="edit-category-pills" class="flex flex-wrap gap-1.5"></div>
+          <form id="form-new-category" class="hidden flex items-center gap-1.5 pt-1">
+            <input id="input-new-category" type="text" maxlength="10" placeholder="新分類名（例：寵物、剪髮）"
+              class="flex-1 min-w-0 h-9 px-2.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+            <button type="submit" class="h-9 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">建立</button>
+            <button id="btn-cancel-new-cat" type="button" class="h-9 px-2 rounded-lg chip-tint text-xs text-[var(--muted-foreground)] cursor-pointer">取消</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <button id="btn-edit-delete" type="button"
+          class="h-10 px-3.5 rounded-xl border border-[var(--border)] text-xs font-medium cursor-pointer" style="color: var(--error);">
+          刪除
+        </button>
+        <button id="btn-edit-save" type="button"
+          class="h-10 px-5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          儲存修改
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/50 p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-md p-5 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">出糧日、預算同設定</h2>
+        <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-lg chip-tint flex items-center justify-center cursor-pointer" aria-label="關閉">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="setting-payday" class="text-xs font-medium text-[var(--muted-foreground)]">每月出糧日（新週期開始日）</label>
+            <span id="setting-payday-preview" class="text-xs font-medium tabular-nums" style="color: var(--primary);"></span>
+          </div>
+          <input id="setting-payday" type="number" min="1" max="28" step="1"
+            class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="setting-monthly" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">每期支出預算（HK$）</label>
+            <input id="setting-monthly" type="number" min="100" step="100"
+              class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <div>
+            <label for="setting-daily" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">每日上限（0=唔限）</label>
+            <input id="setting-daily" type="number" min="0" step="50"
+              class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+        </div>
+
+        <div>
+          <label for="setting-boc-low" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">中銀低餘額提醒線（HK$）</label>
+          <input id="setting-boc-low" type="number" min="0" step="500"
+            class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <label for="setting-warn-pct" class="font-medium text-[var(--muted-foreground)]">黃燈警戒線</label>
+            <span id="setting-warn-readout" class="font-semibold tabular-nums">80%</span>
+          </div>
+          <input id="setting-warn-pct" type="range" min="50" max="95" step="5" class="w-full accent-[var(--primary)]" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--card-border)]">
+        <button id="btn-modal-test-sound" type="button"
+          class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:opacity-90 cursor-pointer">
+          測試警號聲
+        </button>
+        <button id="btn-export-csv-modal" type="button"
+          class="h-10 px-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium hover:opacity-90 cursor-pointer">
+          匯出 CSV
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-clear-all" type="button"
+            class="h-10 px-3 rounded-xl border border-[var(--border)] text-xs font-medium cursor-pointer" style="color: var(--error);">
+            清空正式開帳
+          </button>
+          <button id="btn-reset-demo" type="button"
+            class="h-10 px-3 rounded-xl border border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            示範資料
+          </button>
+        </div>
+        <button id="btn-save-settings" type="button"
+          class="h-10 px-5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          儲存設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Register offline Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      const STORAGE_KEY = 'quickledger_hk_pwa_v1';
+      const ACCOUNT_NAMES = { boc: '中銀', hangseng: '恒生' };
+
+      const BASE_CATEGORIES = [
+        { id: 'food', label: '飲食', color: 'var(--chart-1)', keywords: ['飯', '麵', '米線', '譚仔', '午餐', '早餐', '晚餐', '宵夜', '茶', '咖啡', 'starbucks', '麥當勞', '壽司', '壽司郎', '大快活', '大家樂', '薩莉亞', '飲嘢', '奶茶', '燒味', '買餸', '麵包', '蛋糕', '外賣', 'foodpanda', 'keeta', '食', '邊爐', '放題'] },
+        { id: 'transport', label: '交通', color: 'var(--chart-2)', keywords: ['車', '搭車', '巴士', '地鐵', 'mtr', '港鐵', '的士', 'uber', '小巴', '船', '八達通', '泊車', '入油', '隧道', '快線'] },
+        { id: 'medical', label: '醫療', color: 'var(--link)', keywords: ['醫', '睇醫生', '診所', '藥', '買藥', '藥房', '牙醫', '睇牙', '洗牙', '中醫', '睇中醫', '體檢', '驗身', '醫院', '急症', '物理治療', '眼鏡', '隱形眼鏡', '維他命', '保健', '打針', '口罩', '必理痛', '喉糖'] },
+        { id: 'shopping', label: '購物', color: 'var(--chart-3)', keywords: ['衫', '褲', '鞋', '波鞋', '袋', '淘寶', '網購', 'uniqlo', 'donki', '759', 'hktvmall', '超市', '惠康', '百佳', '萬寧', '屈臣氏', '買', '家品', '日用品', '裝', '剪髮', '剪頭髮'] },
+        { id: 'fun', label: '娛樂', color: 'var(--chart-4)', keywords: ['戲', '戲飛', 'netflix', 'spotify', 'youtube', '打機', 'game', 'steam', '唱k', '酒吧', '旅行', '機票', '酒店', '書', '演唱會', '串流', '打波', '健身'] },
+        { id: 'bills', label: '帳單', color: 'var(--chart-5)', keywords: ['租', '電費', '水費', '煤氣', '電話費', '上網', '寬頻', '保險', '家用', '月費', '管理費', '雜費'] },
+        { id: 'transfer_out', label: '轉帳他人', color: 'var(--chart-6)', keywords: ['轉帳', '過數', '轉數快', 'fps', 'payme', 'alipay', '夾錢', '還錢', '俾人', '比人', '過比', '過俾', '轉比', '轉俾', '人情', '封利是', '利是', '屋企人'] },
+        { id: 'income', label: '收入', color: 'var(--success)', keywords: ['糧', '出糧', '人工', '薪金', 'bonus', '花紅', '兼職', 'freelance', '賣', '股息', '利息', '退款', '回贈', '還返'] },
+        { id: 'transfer', label: '自己互轉', color: 'var(--muted-foreground)', keywords: [] },
+        { id: 'other', label: '其他', color: 'var(--muted-foreground)', keywords: [] }
+      ];
+
+      const CUSTOM_CAT_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
+      const DEFAULT_CHIPS = {
+        expense: ['午餐', '搭車', '咖啡', '轉帳他人', '睇醫生'],
+        income: ['出糧', '朋友還錢', '兼職收入']
+      };
+      const DEFAULT_RECURRING = [
+        { id: 'rec_1', type: 'income', title: '中銀出糧', amount: 18500, category: 'income', account: 'boc' },
+        { id: 'rec_2', type: 'transfer', title: '存備用現金去恒生', amount: 12000, category: 'transfer', fromAccount: 'boc', toAccount: 'hangseng' },
+        { id: 'rec_3', type: 'expense', title: '家用 / 雜費', amount: 1500, category: 'bills', account: 'boc' },
+        { id: 'rec_4', type: 'expense', title: '手機電話費', amount: 168, category: 'bills', account: 'boc' },
+        { id: 'rec_5', type: 'expense', title: 'Netflix 月費', amount: 93, category: 'fun', account: 'boc' }
+      ];
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function daysAgoStr(n) {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function parseLocalDate(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+      function shiftMonthKey(monthKey, delta) {
+        const [y, m] = monthKey.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function dateInMonth(monthKey, day) {
+        const [y, m] = monthKey.split('-').map(Number);
+        const maxDay = new Date(y, m, 0).getDate();
+        return `${monthKey}-${String(Math.max(1, Math.min(day, maxDay))).padStart(2, '0')}`;
+      }
+      function getPayday() {
+        const p = parseInt(state.settings.paydayDay, 10);
+        return Number.isFinite(p) ? Math.max(1, Math.min(28, p)) : 28;
+      }
+      function getCycleRange(cycleKey, payday = getPayday()) {
+        if (payday === 1) return { start: dateInMonth(cycleKey, 1), end: dateInMonth(cycleKey, 31) };
+        if (payday >= 16) return { start: dateInMonth(shiftMonthKey(cycleKey, -1), payday), end: dateInMonth(cycleKey, payday - 1) };
+        return { start: dateInMonth(cycleKey, payday), end: dateInMonth(shiftMonthKey(cycleKey, 1), payday - 1) };
+      }
+      function cycleKeyOfDate(dateStr, payday = getPayday()) {
+        if (!dateStr || dateStr.length < 10) return currentCycleKey(payday);
+        const ym = dateStr.slice(0, 7);
+        const day = parseInt(dateStr.slice(8, 10), 10);
+        if (payday === 1) return ym;
+        if (payday >= 16) return day >= payday ? shiftMonthKey(ym, 1) : ym;
+        return day >= payday ? ym : shiftMonthKey(ym, -1);
+      }
+      function currentCycleKey(payday = getPayday()) {
+        return cycleKeyOfDate(todayStr(), payday);
+      }
+      function getRecentCycleKeys(count = 6) {
+        const curr = currentCycleKey();
+        const keys = [];
+        for (let i = count - 1; i >= 0; i--) keys.push(shiftMonthKey(curr, -i));
+        return keys;
+      }
+      function formatShortMD(dateStr) {
+        const [, m, d] = dateStr.split('-');
+        return `${parseInt(m, 10)}/${parseInt(d, 10)}`;
+      }
+      function formatCycleLabel(cycleKey) {
+        const [y, m] = cycleKey.split('-').map(Number);
+        return getPayday() === 1 ? `${y}年${m}月` : `${y}年${m}月期`;
+      }
+      function formatShortCycle(cycleKey) {
+        const m = parseInt(cycleKey.split('-')[1], 10);
+        return getPayday() === 1 ? `${m}月` : `${m}月期`;
+      }
+      function formatCycleRangeText(cycleKey) {
+        const { start, end } = getCycleRange(cycleKey);
+        return `${formatShortMD(start)} – ${formatShortMD(end)}`;
+      }
+      function dateOffsetInCycle(cycleKey, daysAfterStart, payday = 28) {
+        const { start, end } = getCycleRange(cycleKey, payday);
+        const s = parseLocalDate(start);
+        const e = parseLocalDate(end);
+        const target = new Date(s.getTime() + daysAfterStart * 86400000);
+        const clamped = target > e ? e : target;
+        return `${clamped.getFullYear()}-${String(clamped.getMonth() + 1).padStart(2, '0')}-${String(clamped.getDate()).padStart(2, '0')}`;
+      }
+      function formatHKD(n) {
+        const val = Math.round(n * 100) / 100;
+        const formatted = Number.isInteger(val)
+          ? val.toLocaleString('en-HK')
+          : val.toLocaleString('en-HK', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+        return `HK$${formatted}`;
+      }
+      function formatCompactHKD(n) {
+        const abs = Math.abs(n);
+        const sign = n < 0 ? '-' : '';
+        if (abs >= 10000) return `${sign}${(abs / 1000).toFixed(0)}k`;
+        if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+        return `${sign}${Math.round(abs)}`;
+      }
+
+      function getAllCategories() {
+        const custom = (state && Array.isArray(state.customCategories)) ? state.customCategories : [];
+        return [...BASE_CATEGORIES.filter((c) => c.id !== 'other'), ...custom, BASE_CATEGORIES.find((c) => c.id === 'other')];
+      }
+      function getCategoryMeta(id) {
+        return getAllCategories().find((c) => c.id === id) || BASE_CATEGORIES[BASE_CATEGORIES.length - 1];
+      }
+      function detectCategory(title, type) {
+        if (type === 'income') return 'income';
+        if (type === 'transfer') return 'transfer';
+        const lower = title.toLowerCase().trim();
+        if (state && state.learnedKeywords) {
+          if (state.learnedKeywords[lower]) return state.learnedKeywords[lower];
+          for (const [kw, catId] of Object.entries(state.learnedKeywords)) {
+            if (kw.length >= 2 && lower.includes(kw)) return catId;
+          }
+        }
+        for (const cat of getAllCategories()) {
+          if (cat.id === 'income' || cat.id === 'transfer' || cat.id === 'other') continue;
+          if (cat.label && lower.includes(cat.label.toLowerCase())) return cat.id;
+          if (Array.isArray(cat.keywords) && cat.keywords.some((kw) => lower.includes(kw))) return cat.id;
+        }
+        return 'other';
+      }
+
+      function createFreshEmptyState() {
+        return {
+          settings: { paydayDay: 28, monthlyBudget: 4000, dailyBudget: 250, bocLowThreshold: 2000, warnPercent: 80, soundEnabled: true },
+          accounts: { bocInitial: 0, hangsengInitial: 0 },
+          chips: { expense: [...DEFAULT_CHIPS.expense], income: [...DEFAULT_CHIPS.income] },
+          recurring: DEFAULT_RECURRING.map((r) => ({ ...r })),
+          learnedKeywords: {},
+          customCategories: [],
+          transactions: []
+        };
+      }
+
+      function createDemoState() {
+        const payday = 28;
+        const curr = cycleKeyOfDate(todayStr(), payday);
+        const c1 = shiftMonthKey(curr, -1);
+        const c2 = shiftMonthKey(curr, -2);
+        const c3 = shiftMonthKey(curr, -3);
+        const c4 = shiftMonthKey(curr, -4);
+        const c5 = shiftMonthKey(curr, -5);
+        const t = todayStr();
+        const currRange = getCycleRange(curr, payday);
+        const safeDayInCurr = (daysAgo) => {
+          const d = daysAgoStr(daysAgo);
+          return d >= currRange.start ? d : currRange.start;
+        };
+        const base = createFreshEmptyState();
+        base.accounts = { bocInitial: 4500, hangsengInitial: 22000 };
+        base.transactions = [
+          { id: 'd1', type: 'expense', account: 'boc', title: '譚仔三哥米線', amount: 58, category: 'food', date: t, time: '12:45' },
+          { id: 'd2', type: 'expense', account: 'boc', title: '港鐵 + 巴士', amount: 24.5, category: 'transport', date: t, time: '09:10' },
+          { id: 'd3', type: 'expense', account: 'boc', title: 'Starbucks 咖啡', amount: 45, category: 'food', date: t, time: '08:50' },
+          { id: 'd4', type: 'expense', account: 'boc', title: 'Uniqlo 買外套', amount: 399, category: 'shopping', date: safeDayInCurr(1), time: '19:20' },
+          { id: 'd5', type: 'expense', account: 'boc', title: '惠康超市買餸', amount: 188, category: 'shopping', date: safeDayInCurr(2), time: '18:30' },
+          { id: 'd5b', type: 'expense', account: 'boc', title: '藥房買喉糖 / 維他命', amount: 98, category: 'medical', date: safeDayInCurr(2), time: '19:05' },
+          { id: 'd6', type: 'expense', account: 'boc', title: 'Netflix 月費', amount: 93, category: 'fun', date: safeDayInCurr(3), time: '10:00' },
+          { id: 'd7', type: 'expense', account: 'boc', title: '手機電話費', amount: 168, category: 'bills', date: safeDayInCurr(4), time: '11:15' },
+          { id: 'd8', type: 'expense', account: 'boc', title: '同朋友食放題', amount: 368, category: 'food', date: safeDayInCurr(5), time: '21:10' },
+          { id: 'd9', type: 'expense', account: 'boc', title: '八達通自動增值', amount: 500, category: 'transport', date: safeDayInCurr(7), time: '08:30' },
+          { id: 'd10', type: 'expense', account: 'boc', title: '家用 / 雜費', amount: 1500, category: 'bills', date: dateOffsetInCycle(curr, 3, payday), time: '14:00' },
+          { id: 'd11', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(curr, 0, payday), time: '09:00' },
+          { id: 'd12', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 12000, category: 'transfer', date: dateOffsetInCycle(curr, 1, payday), time: '10:15' },
+          { id: 'd13', type: 'income', account: 'boc', title: 'Carousell 賣二手耳機', amount: 450, category: 'income', date: safeDayInCurr(6), time: '16:40' },
+
+          { id: 'h1_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c1, 0, payday), time: '09:00' },
+          { id: 'h1_t', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 12000, category: 'transfer', date: dateOffsetInCycle(c1, 1, payday), time: '09:30' },
+          { id: 'h1_1', type: 'expense', account: 'boc', title: '家用 / 雜費', amount: 1500, category: 'bills', date: dateOffsetInCycle(c1, 4, payday), time: '10:00' },
+          { id: 'h1_2', type: 'expense', account: 'boc', title: '平日午晚餐 / 外賣', amount: 640, category: 'food', date: dateOffsetInCycle(c1, 14, payday), time: '13:15' },
+          { id: 'h1_m', type: 'expense', account: 'boc', title: '診所睇醫生 + 藥', amount: 350, category: 'medical', date: dateOffsetInCycle(c1, 12, payday), time: '17:20' },
+          { id: 'h1_3', type: 'expense', account: 'boc', title: '八達通 + 搭車', amount: 520, category: 'transport', date: dateOffsetInCycle(c1, 9, payday), time: '08:40' },
+          { id: 'h1_4', type: 'expense', account: 'boc', title: '網購日用品 / 超市', amount: 372, category: 'shopping', date: dateOffsetInCycle(c1, 18, payday), time: '20:05' },
+          { id: 'h1_5', type: 'expense', account: 'boc', title: '睇戲 + Netflix', amount: 268, category: 'fun', date: dateOffsetInCycle(c1, 22, payday), time: '21:30' },
+
+          { id: 'h2_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c2, 0, payday), time: '09:00' },
+          { id: 'h2_t1', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 13000, category: 'transfer', date: dateOffsetInCycle(c2, 1, payday), time: '10:00' },
+          { id: 'h2_t2', type: 'transfer', fromAccount: 'hangseng', toAccount: 'boc', title: '唔夠使由恒生轉返中銀', amount: 2000, category: 'transfer', date: dateOffsetInCycle(c2, 20, payday), time: '18:10' },
+          { id: 'h2_1', type: 'expense', account: 'boc', title: '家用 / 電話費', amount: 1668, category: 'bills', date: dateOffsetInCycle(c2, 4, payday), time: '10:30' },
+          { id: 'h2_2', type: 'expense', account: 'boc', title: '買波鞋 + 秋裝', amount: 1180, category: 'shopping', date: dateOffsetInCycle(c2, 16, payday), time: '17:45' },
+          { id: 'h2_3', type: 'expense', account: 'boc', title: '朋友聚餐 + 打邊爐', amount: 752, category: 'food', date: dateOffsetInCycle(c2, 20, payday), time: '21:15' },
+          { id: 'h2_4', type: 'expense', account: 'boc', title: '八達通 + 的士', amount: 510, category: 'transport', date: dateOffsetInCycle(c2, 11, payday), time: '23:10' },
+          { id: 'h2_5', type: 'expense', account: 'boc', title: '演唱會飛 / 娛樂', amount: 350, category: 'fun', date: dateOffsetInCycle(c2, 24, payday), time: '19:00' },
+          { id: 'h2_7', type: 'income', account: 'boc', title: '兼職 / 額外收入', amount: 700, category: 'income', date: dateOffsetInCycle(c2, 19, payday), time: '15:20' },
+
+          { id: 'h3_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c3, 0, payday), time: '09:00' },
+          { id: 'h3_t', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 12000, category: 'transfer', date: dateOffsetInCycle(c3, 1, payday), time: '09:40' },
+          { id: 'h3_1', type: 'expense', account: 'boc', title: '家用 / 帳單', amount: 1668, category: 'bills', date: dateOffsetInCycle(c3, 3, payday), time: '11:00' },
+          { id: 'h3_2', type: 'expense', account: 'boc', title: '飲食 / 咖啡 / 茶餐廳', amount: 792, category: 'food', date: dateOffsetInCycle(c3, 15, payday), time: '13:00' },
+          { id: 'h3_3', type: 'expense', account: 'boc', title: '交通 / 八達通', amount: 490, category: 'transport', date: dateOffsetInCycle(c3, 10, payday), time: '09:00' },
+          { id: 'h3_4', type: 'expense', account: 'boc', title: '超市買餸 / 購物', amount: 390, category: 'shopping', date: dateOffsetInCycle(c3, 19, payday), time: '18:20' },
+          { id: 'h3_5', type: 'expense', account: 'boc', title: '串流月費 + 娛樂', amount: 200, category: 'fun', date: dateOffsetInCycle(c3, 23, payday), time: '10:00' },
+          { id: 'h3_7', type: 'income', account: 'boc', title: '信用卡回贈', amount: 400, category: 'income', date: dateOffsetInCycle(c3, 18, payday), time: '12:00' },
+
+          { id: 'h4_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c4, 0, payday), time: '09:00' },
+          { id: 'h4_t', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 11000, category: 'transfer', date: dateOffsetInCycle(c4, 1, payday), time: '09:30' },
+          { id: 'h4_1', type: 'expense', account: 'boc', title: '家用 / 帳單', amount: 1668, category: 'bills', date: dateOffsetInCycle(c4, 4, payday), time: '09:30' },
+          { id: 'h4_2', type: 'expense', account: 'boc', title: '短途旅行 + 酒店分攤', amount: 880, category: 'fun', date: dateOffsetInCycle(c4, 17, payday), time: '14:20' },
+          { id: 'h4_3', type: 'expense', account: 'boc', title: '餐廳 + 外賣飲食', amount: 642, category: 'food', date: dateOffsetInCycle(c4, 12, payday), time: '19:40' },
+          { id: 'h4_4', type: 'expense', account: 'boc', title: '夏裝 + 日用品', amount: 520, category: 'shopping', date: dateOffsetInCycle(c4, 21, payday), time: '16:30' },
+          { id: 'h4_5', type: 'expense', account: 'boc', title: '交通 / 機場快線', amount: 500, category: 'transport', date: dateOffsetInCycle(c4, 16, payday), time: '07:45' },
+
+          { id: 'h5_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c5, 0, payday), time: '09:00' },
+          { id: 'h5_t', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 12000, category: 'transfer', date: dateOffsetInCycle(c5, 1, payday), time: '10:00' },
+          { id: 'h5_1', type: 'expense', account: 'boc', title: '家用 / 電話費', amount: 1668, category: 'bills', date: dateOffsetInCycle(c5, 5, payday), time: '10:00' },
+          { id: 'h5_2', type: 'expense', account: 'boc', title: '日常飲食 / 午餐', amount: 692, category: 'food', date: dateOffsetInCycle(c5, 14, payday), time: '12:50' },
+          { id: 'h5_3', type: 'expense', account: 'boc', title: '交通 / 八達通', amount: 480, category: 'transport', date: dateOffsetInCycle(c5, 8, payday), time: '08:30' },
+          { id: 'h5_4', type: 'expense', account: 'boc', title: '超市購物', amount: 280, category: 'shopping', date: dateOffsetInCycle(c5, 20, payday), time: '18:10' },
+          { id: 'h5_5', type: 'expense', account: 'boc', title: '睇戲 / 月費', amount: 160, category: 'fun', date: dateOffsetInCycle(c5, 24, payday), time: '20:00' }
+        ];
+        return base;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && Array.isArray(parsed.transactions)) {
+              if (!parsed.accounts) parsed.accounts = { bocInitial: 0, hangsengInitial: 0 };
+              if (!parsed.chips) parsed.chips = { expense: [...DEFAULT_CHIPS.expense], income: [...DEFAULT_CHIPS.income] };
+              if (!Array.isArray(parsed.recurring)) parsed.recurring = DEFAULT_RECURRING.map((r) => ({ ...r }));
+              if (!parsed.learnedKeywords) parsed.learnedKeywords = {};
+              if (!Array.isArray(parsed.customCategories)) parsed.customCategories = [];
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return createDemoState();
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      let state = loadState();
+      let selectedCycle = currentCycleKey();
+      let currentTab = 'home';
+      let currentEntryKind = 'expense';
+      let currentAccount = 'boc';
+      let entryDayMode = 'today';
+      let inputMode = 'smart';
+      let optionsOpen = false;
+      let searchOpen = false;
+      let currentFilter = 'all';
+      let searchQuery = '';
+      let searchAllCycles = false;
+      let transferDirection = 'boc_to_hs';
+      let transferOtherFrom = 'boc';
+      let chartMode = 'expense';
+      let editingTxId = null;
+      let editingType = 'expense';
+      let editingCategory = 'food';
+      let lastDeletedTx = null;
+      let clearConfirmArmed = false;
+      let audioCtx = null;
+      let toastTimer = null;
+
+      function parseSmartInput(raw) {
+        const text = raw.trim();
+        if (!text) return null;
+        let amountStr = null;
+        let title = '';
+        const currMatch = text.match(/(?:hk\$|\$)\s*(\d+(?:\.\d{1,2})?)/i);
+        if (currMatch) {
+          amountStr = currMatch[1];
+          title = text.replace(currMatch[0], ' ');
+        } else {
+          const endMatch = text.match(/(^|[^\d.-])(\d+(?:\.\d{1,2})?)\s*$/);
+          if (endMatch) {
+            amountStr = endMatch[2];
+            title = text.slice(0, text.lastIndexOf(endMatch[2]));
+          } else {
+            const startMatch = text.match(/^(\d+(?:\.\d{1,2})?)(?:\s+|$)/);
+            if (startMatch) {
+              amountStr = startMatch[1];
+              title = text.slice(startMatch[0].length);
+            }
+          }
+        }
+        if (!amountStr) return { error: '請補上價錢，例如：午餐 65' };
+        const amount = parseFloat(amountStr);
+        if (!Number.isFinite(amount) || amount <= 0) return { error: '價錢需要大過 0' };
+        title = title.replace(/[,，:：]+/g, ' ').trim();
+        if (!title) {
+          title = currentEntryKind === 'income' ? '其他收入' : currentEntryKind === 'other_tf' ? '轉帳俾其他人' : '一般消費';
+        }
+        const txType = currentEntryKind === 'income' ? 'income' : 'expense';
+        const cat = currentEntryKind === 'other_tf' ? 'transfer_out' : detectCategory(title, txType);
+        return { title, amount, txType, category: cat };
+      }
+
+      // Dual-Engine Alarm Audio
+      const wavCache = {};
+      function buildAlarmWavDataUri(level) {
+        if (wavCache[level]) return wavCache[level];
+        const sampleRate = 22050;
+        const segments = level === 'danger'
+          ? [{ start: 0.00, end: 0.17, freq: 880 }, { start: 0.23, end: 0.40, freq: 660 }, { start: 0.46, end: 0.78, freq: 1046 }]
+          : [{ start: 0.00, end: 0.14, freq: 660 }, { start: 0.20, end: 0.38, freq: 880 }];
+        const duration = level === 'danger' ? 0.84 : 0.42;
+        const numSamples = Math.floor(sampleRate * duration);
+        const dataSize = numSamples * 2;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeStr(8, 'WAVE');
+        writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        writeStr(36, 'data'); view.setUint32(40, dataSize, true);
+        const maxAmp = level === 'danger' ? 25500 : 21000;
+        const fadeSamples = Math.floor(sampleRate * 0.01);
+        for (let i = 0; i < numSamples; i++) {
+          const t = i / sampleRate;
+          let sample = 0;
+          for (const seg of segments) {
+            if (t >= seg.start && t <= seg.end) {
+              const localI = i - Math.floor(seg.start * sampleRate);
+              const segLen = Math.floor((seg.end - seg.start) * sampleRate);
+              let env = 1;
+              if (localI < fadeSamples) env = localI / fadeSamples;
+              else if (localI > segLen - fadeSamples) env = Math.max(0, (segLen - localI) / fadeSamples);
+              const base = Math.sin(2 * Math.PI * seg.freq * t);
+              const harm = Math.sin(2 * Math.PI * seg.freq * 2 * t) * 0.35 + Math.sin(2 * Math.PI * seg.freq * 3 * t) * 0.2;
+              sample = Math.max(-1, Math.min(1, (base * 0.75 + harm) * 0.95)) * env * maxAmp;
+              break;
+            }
+          }
+          view.setInt16(44 + i * 2, Math.round(sample), true);
+        }
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        wavCache[level] = 'data:audio/wav;base64,' + btoa(binary);
+        return wavCache[level];
+      }
+
+      function unlockAudioContext() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch (e) {}
+      }
+      document.addEventListener('pointerdown', unlockAudioContext, { passive: true });
+      document.addEventListener('keydown', unlockAudioContext, { passive: true });
+
+      function triggerVisualFlash() {
+        const flash = document.getElementById('alarm-flash');
+        if (!flash) return;
+        flash.classList.remove('alarm-flash-active');
+        void flash.offsetWidth;
+        flash.classList.add('alarm-flash-active');
+      }
+
+      async function playWebAudioFallback(level) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (audioCtx.state !== 'running') return false;
+        const now = audioCtx.currentTime + 0.02;
+        const pattern = level === 'danger'
+          ? [{ t: 0.00, f: 880, d: 0.17 }, { t: 0.23, f: 660, d: 0.17 }, { t: 0.46, f: 1046, d: 0.30 }]
+          : [{ t: 0.00, f: 660, d: 0.14 }, { t: 0.20, f: 880, d: 0.18 }];
+        pattern.forEach((step) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = level === 'danger' ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(step.f, now + step.t);
+          gain.gain.setValueAtTime(0.001, now + step.t);
+          gain.gain.linearRampToValueAtTime(level === 'danger' ? 0.5 : 0.38, now + step.t + 0.015);
+          gain.gain.setValueAtTime(level === 'danger' ? 0.5 : 0.38, now + step.t + step.d - 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + step.t + step.d);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + step.t);
+          osc.stop(now + step.t + step.d + 0.02);
+        });
+        return true;
+      }
+
+      async function playAlarmSound(level = 'danger', isManualTest = false) {
+        if (level === 'danger') triggerVisualFlash();
+        if (navigator.vibrate) navigator.vibrate(level === 'danger' ? [180, 70, 180, 70, 220] : [120, 60, 120]);
+        if (!state.settings.soundEnabled) return;
+        let played = false;
+        try {
+          const audio = new Audio(buildAlarmWavDataUri(level));
+          audio.volume = 1.0;
+          await audio.play();
+          played = true;
+        } catch (e) {}
+        if (!played) { try { played = await playWebAudioFallback(level); } catch (e) {} }
+        if (isManualTest) {
+          showToast(played ? '警號已響起！' : '手機已靜音，已觸發閃紅燈警示', played ? 'error' : 'warning');
+        }
+      }
+
+      function showToast(message, tone = 'normal', showUndo = false) {
+        const wrap = document.getElementById('toast');
+        const box = document.getElementById('toast-box');
+        const text = document.getElementById('toast-text');
+        const undoBtn = document.getElementById('toast-undo-btn');
+        text.textContent = message;
+        undoBtn.classList.toggle('hidden', !showUndo);
+        box.className = 'rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-lg flex items-center justify-between gap-2';
+        if (tone === 'error') { box.classList.add('surface-error'); text.style.color = 'var(--error)'; }
+        else if (tone === 'warning') { box.classList.add('surface-warning'); text.style.color = 'var(--warning)'; }
+        else { box.classList.add('bg-[var(--card)]', 'border-[var(--border)]'); text.style.color = 'var(--foreground)'; }
+        wrap.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { wrap.classList.add('hidden'); if (showUndo) lastDeletedTx = null; }, showUndo ? 4500 : 3200);
+      }
+
+      function getAccountBalances() {
+        let boc = Number(state.accounts.bocInitial) || 0;
+        let hangseng = Number(state.accounts.hangsengInitial) || 0;
+        for (const tx of state.transactions) {
+          if (tx.type === 'transfer') {
+            if (tx.fromAccount === 'boc') boc -= tx.amount;
+            else if (tx.fromAccount === 'hangseng') hangseng -= tx.amount;
+            if (tx.toAccount === 'boc') boc += tx.amount;
+            else if (tx.toAccount === 'hangseng') hangseng += tx.amount;
+          } else {
+            const acc = tx.account || 'boc';
+            const delta = tx.type === 'income' ? tx.amount : -tx.amount;
+            if (acc === 'hangseng') hangseng += delta;
+            else boc += delta;
+          }
+        }
+        return { boc, hangseng, total: boc + hangseng };
+      }
+
+      function txInCycle(tx, cycleKey) {
+        if (!tx.date) return false;
+        const { start, end } = getCycleRange(cycleKey);
+        return tx.date >= start && tx.date <= end;
+      }
+
+      function getCycleTotals(cycleKey = selectedCycle) {
+        const t = todayStr();
+        const isCurrent = cycleKey === currentCycleKey();
+        let cycleExpense = 0, cycleIncome = 0, todayExpense = 0, netToHangSeng = 0;
+        for (const tx of state.transactions) {
+          if (!txInCycle(tx, cycleKey)) continue;
+          if (tx.type === 'expense') {
+            cycleExpense += tx.amount;
+            if (isCurrent && tx.date === t) todayExpense += tx.amount;
+          } else if (tx.type === 'income') {
+            cycleIncome += tx.amount;
+          } else if (tx.type === 'transfer') {
+            if (tx.fromAccount === 'boc' && tx.toAccount === 'hangseng') netToHangSeng += tx.amount;
+            else if (tx.fromAccount === 'hangseng' && tx.toAccount === 'boc') netToHangSeng -= tx.amount;
+          }
+        }
+        const net = cycleIncome - cycleExpense;
+        const savingsRate = cycleIncome > 0 ? Math.round((net / cycleIncome) * 100) : null;
+        return { cycleExpense, cycleIncome, todayExpense, net, savingsRate, netToHangSeng };
+      }
+
+      function getDynamicPaydayAllowance(cycleExpense) {
+        const { end } = getCycleRange(currentCycleKey());
+        const diffDays = Math.round((parseLocalDate(end) - parseLocalDate(todayStr())) / 86400000);
+        const daysLeft = Math.max(1, diffDays + 1);
+        const remaining = state.settings.monthlyBudget - cycleExpense;
+        return { daysLeft, remaining, perDay: Math.floor(remaining / daysLeft) };
+      }
+
+      function addTransaction(payload, silentToast = false) {
+        const isCurrent = selectedCycle === currentCycleKey();
+        let txDate = payload.date;
+        if (!txDate) {
+          txDate = isCurrent
+            ? (entryDayMode === 'yesterday' ? daysAgoStr(1) : todayStr())
+            : dateOffsetInCycle(selectedCycle, 5, getPayday());
+        }
+        const targetCycle = cycleKeyOfDate(txDate);
+        const prev = getCycleTotals(targetCycle);
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        const tx = {
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: payload.type,
+          title: payload.title,
+          amount: Math.round(payload.amount * 100) / 100,
+          category: payload.category || detectCategory(payload.title, payload.type),
+          date: txDate,
+          time
+        };
+        if (payload.type === 'transfer') {
+          tx.fromAccount = payload.fromAccount;
+          tx.toAccount = payload.toAccount;
+        } else {
+          tx.account = payload.account || 'boc';
+        }
+
+        state.transactions.unshift(tx);
+        saveState();
+        renderAll();
+        if (silentToast) return;
+
+        if (tx.type === 'transfer') {
+          showToast(`已互轉：${ACCOUNT_NAMES[tx.fromAccount]} → ${ACCOUNT_NAMES[tx.toAccount]} ${formatHKD(tx.amount)}`);
+          return;
+        }
+        if (tx.type === 'expense') {
+          const curr = getCycleTotals(targetCycle);
+          const { monthlyBudget, dailyBudget, warnPercent } = state.settings;
+          const prevPct = monthlyBudget > 0 ? (prev.cycleExpense / monthlyBudget) * 100 : 0;
+          const currPct = monthlyBudget > 0 ? (curr.cycleExpense / monthlyBudget) * 100 : 0;
+          const overCycle = monthlyBudget > 0 && curr.cycleExpense > monthlyBudget;
+          const overDaily = txDate === todayStr() && dailyBudget > 0 && curr.todayExpense > dailyBudget;
+          const hitWarn = monthlyBudget > 0 && currPct >= warnPercent && prevPct < warnPercent;
+          const cLabel = targetCycle === currentCycleKey() ? '今期' : formatShortCycle(targetCycle);
+
+          if (overCycle || overDaily) {
+            playAlarmSound('danger');
+            const banner = document.getElementById('alarm-banner');
+            banner.classList.remove('alarm-shake');
+            void banner.offsetWidth;
+            banner.classList.add('alarm-shake');
+            showToast(overCycle ? `警號！${cLabel}已超支 ${formatHKD(curr.cycleExpense - monthlyBudget)}` : `今日已洗 ${formatHKD(curr.todayExpense)}（超每日上限）`, 'error');
+          } else if (hitWarn) {
+            playAlarmSound('warning');
+            showToast(`留意：已用${cLabel} ${Math.round(currPct)}% 預算`, 'warning');
+          } else {
+            showToast(`已記：${tx.title} · ${formatHKD(tx.amount)}（${getCategoryMeta(tx.category).label}）`);
+          }
+        } else {
+          showToast(`已入${ACCOUNT_NAMES[tx.account]}：${tx.title} · +${formatHKD(tx.amount)}`);
+        }
+      }
+
+      function deleteTransaction(id) {
+        const idx = state.transactions.findIndex((tx) => tx.id === id);
+        if (idx === -1) return;
+        lastDeletedTx = { tx: state.transactions[idx], idx };
+        state.transactions.splice(idx, 1);
+        saveState();
+        renderAll();
+        showToast(`已刪除「${lastDeletedTx.tx.title}」`, 'normal', true);
+      }
+
+      function undoDelete() {
+        if (!lastDeletedTx) return;
+        const { tx, idx } = lastDeletedTx;
+        state.transactions.splice(Math.min(idx, state.transactions.length), 0, tx);
+        lastDeletedTx = null;
+        saveState();
+        renderAll();
+        showToast(`已復原「${tx.title}」`);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function formatDayHeader(dateStr) {
+        const [y, m, d] = dateStr.split('-');
+        if (dateStr === todayStr()) return `今日 · ${parseInt(m, 10)}月${parseInt(d, 10)}日`;
+        if (dateStr === daysAgoStr(1)) return `尋日 · ${parseInt(m, 10)}月${parseInt(d, 10)}日`;
+        const wk = ['日', '一', '二', '三', '四', '五', '六'][new Date(Number(y), Number(m) - 1, Number(d)).getDay()];
+        return `${parseInt(m, 10)}月${parseInt(d, 10)}日（星期${wk}）`;
+      }
+
+      function renderSoundButton() {
+        const icon = document.getElementById('sound-icon');
+        icon.innerHTML = state.settings.soundEnabled
+          ? `<svg class="w-4 h-4" style="color: var(--primary);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 0 1 0 7.072M18.364 5.636a9 9 0 0 1 0 12.728M11 5 6 9H2v6h4l5 4V5Z"/></svg>`
+          : `<svg class="w-4 h-4 text-[var(--muted-foreground)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H2v6h4l5 4V5Zm11 4-6 6m0-6 6 6"/></svg>`;
+      }
+
+      function renderHeroAndAlarm() {
+        const currKey = currentCycleKey();
+        const isCurrent = selectedCycle === currKey;
+        const { cycleExpense, todayExpense } = getCycleTotals(selectedCycle);
+        const { boc, hangseng } = getAccountBalances();
+        const { monthlyBudget, dailyBudget, warnPercent } = state.settings;
+        const shortC = formatShortCycle(selectedCycle);
+        const payday = getPayday();
+
+        document.getElementById('selected-cycle-label').textContent = formatCycleLabel(selectedCycle);
+        document.getElementById('selected-cycle-range').textContent = formatCycleRangeText(selectedCycle);
+        document.getElementById('btn-next-cycle').disabled = isCurrent;
+        document.getElementById('btn-jump-today').classList.toggle('hidden', isCurrent);
+
+        document.getElementById('label-cycle-expense').textContent = isCurrent ? '今期已洗' : `${shortC}已洗`;
+        document.getElementById('stat-cycle-expense').textContent = formatHKD(cycleExpense);
+
+        const pct = monthlyBudget > 0 ? (cycleExpense / monthlyBudget) * 100 : 0;
+        const overCycle = monthlyBudget > 0 && cycleExpense > monthlyBudget;
+        const overDaily = isCurrent && dailyBudget > 0 && todayExpense > dailyBudget;
+        const isWarn = !overCycle && pct >= warnPercent;
+
+        const pctEl = document.getElementById('budget-percent-label');
+        pctEl.textContent = `${Math.round(pct)}%`;
+        pctEl.style.color = overCycle ? 'var(--error)' : isWarn ? 'var(--warning)' : 'var(--foreground)';
+
+        const remEl = document.getElementById('budget-remaining-text');
+        remEl.textContent = overCycle ? `超支 ${formatHKD(cycleExpense - monthlyBudget)}` : `仲有 ${formatHKD(monthlyBudget - cycleExpense)}`;
+        remEl.style.color = overCycle ? 'var(--error)' : 'var(--muted-foreground)';
+
+        const bar = document.getElementById('budget-bar');
+        document.getElementById('budget-threshold-mark').style.left = `${warnPercent}%`;
+        bar.style.width = `${Math.min(pct, 100)}%`;
+        bar.style.backgroundColor = overCycle ? 'var(--error)' : isWarn ? 'var(--warning)' : 'var(--primary)';
+
+        const pulseEl = document.getElementById('pulse-daily-safe');
+        if (isCurrent) {
+          const { daysLeft, remaining, perDay } = getDynamicPaydayAllowance(cycleExpense);
+          const tag = payday === 1 ? `尚餘${daysLeft}日` : `${daysLeft}日後出糧`;
+          if (remaining <= 0) {
+            pulseEl.style.color = 'var(--error)';
+            pulseEl.textContent = `${tag} · 建議節流`;
+          } else {
+            pulseEl.style.color = 'var(--foreground)';
+            pulseEl.textContent = `${tag} · 日均可用 ${formatHKD(perDay)}`;
+          }
+        } else {
+          pulseEl.style.color = overCycle ? 'var(--error)' : 'var(--muted-foreground)';
+          pulseEl.textContent = overCycle ? `${shortC}超支` : `${shortC}預算內`;
+        }
+
+        document.getElementById('mini-accounts-line').textContent = `中銀 $${formatCompactHKD(boc)} · 恒生 $${formatCompactHKD(hangseng)}`;
+        document.getElementById('tx-today-pill').textContent = isCurrent && todayExpense > 0 ? `今日洗 ${formatHKD(todayExpense)}` : '';
+
+        const banner = document.getElementById('alarm-banner');
+        const iconWrap = document.getElementById('alarm-badge-icon');
+        const titleEl = document.getElementById('alarm-title');
+        const descEl = document.getElementById('alarm-desc');
+        const cName = isCurrent ? '今期' : shortC;
+
+        banner.className = 'mx-4 mt-3 rounded-xl border p-3 transition-all';
+        if (overCycle || overDaily) {
+          banner.classList.add('surface-error', 'alarm-pulse');
+          iconWrap.style.backgroundColor = 'color-mix(in srgb, var(--error) 20%, transparent)';
+          iconWrap.style.color = 'var(--error)';
+          iconWrap.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>`;
+          titleEl.style.color = 'var(--error)';
+          if (overCycle && overDaily) {
+            titleEl.textContent = '超支警號！今期同今日都超標';
+            descEl.textContent = `今期超支 ${formatHKD(cycleExpense - monthlyBudget)}，今日亦超支 ${formatHKD(todayExpense - dailyBudget)}。`;
+          } else if (overCycle) {
+            titleEl.textContent = `${cName}超支警號已響起！`;
+            descEl.textContent = `${cName}已洗 ${formatHKD(cycleExpense)}，超出預算 ${formatHKD(cycleExpense - monthlyBudget)}。`;
+          } else {
+            titleEl.textContent = '今日洗得太多啦！';
+            descEl.textContent = `今日已洗 ${formatHKD(todayExpense)}，超出每日上限 ${formatHKD(todayExpense - dailyBudget)}。`;
+          }
+        } else if (isWarn) {
+          banner.classList.add('surface-warning');
+          iconWrap.style.backgroundColor = 'color-mix(in srgb, var(--warning) 20%, transparent)';
+          iconWrap.style.color = 'var(--warning)';
+          iconWrap.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>`;
+          titleEl.style.color = 'var(--warning)';
+          titleEl.textContent = `${cName}就嚟超支（已用 ${Math.round(pct)}%）`;
+          descEl.textContent = `尚餘 ${formatHKD(monthlyBudget - cycleExpense)}，再入大額消費會響警號。`;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function renderEntryControls() {
+        const isCurrent = selectedCycle === currentCycleKey();
+        const kindLabel = currentEntryKind === 'income' ? '收入' : currentEntryKind === 'other_tf' ? '轉帳俾人' : '支出';
+        const dayLabel = isCurrent ? (entryDayMode === 'yesterday' ? '尋日' : '今日') : formatShortCycle(selectedCycle);
+        document.getElementById('options-summary-pill').textContent = `${kindLabel} · ${ACCOUNT_NAMES[currentAccount]} · ${dayLabel}`;
+        document.getElementById('entry-options-drawer').classList.toggle('hidden', !optionsOpen);
+        document.getElementById('options-chevron').style.transform = optionsOpen ? 'rotate(180deg)' : '';
+
+        const activeBtn = 'px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-xs cursor-pointer';
+        const idleBtn = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+
+        document.getElementById('type-expense').className = currentEntryKind === 'expense' ? activeBtn : idleBtn;
+        document.getElementById('type-income').className = currentEntryKind === 'income' ? activeBtn : idleBtn;
+        document.getElementById('type-other-tf').className = currentEntryKind === 'other_tf' ? activeBtn : idleBtn;
+        document.getElementById('acc-boc').className = currentAccount === 'boc' ? activeBtn : idleBtn;
+        document.getElementById('acc-hangseng').className = currentAccount === 'hangseng' ? activeBtn : idleBtn;
+        document.getElementById('day-today').className = entryDayMode === 'today' ? activeBtn : idleBtn;
+        document.getElementById('day-yesterday').className = entryDayMode === 'yesterday' ? activeBtn : idleBtn;
+
+        document.getElementById('entry-day-group').classList.toggle('hidden', !isCurrent);
+        const hint = document.getElementById('entry-cycle-hint');
+        hint.classList.toggle('hidden', isCurrent);
+        hint.textContent = `補記落 ${formatShortCycle(selectedCycle)}`;
+
+        const smartInput = document.getElementById('input-smart');
+        if (currentEntryKind === 'income') smartInput.placeholder = '輸入收入同金額（例：出糧 18500）';
+        else if (currentEntryKind === 'other_tf') smartInput.placeholder = '轉俾邊個同金額（例：阿明夾飯錢 180）';
+        else smartInput.placeholder = '輸入買左咩同價錢（例：譚仔 58）';
+
+        document.getElementById('form-smart').classList.toggle('hidden', inputMode !== 'smart');
+        document.getElementById('form-twofield').classList.toggle('hidden', inputMode === 'smart');
+        document.getElementById('btn-toggle-input-mode').textContent = inputMode === 'smart' ? '轉用兩格輸入' : '轉用一行秒記';
+
+        const chipKey = currentEntryKind === 'income' ? 'income' : 'expense';
+        const container = document.getElementById('quick-chips');
+        container.innerHTML = '';
+        (state.chips[chipKey] || []).forEach((label) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-medium chip-tint border border-[var(--border)] transition-colors cursor-pointer whitespace-nowrap';
+          btn.textContent = label;
+          btn.addEventListener('click', () => {
+            if (inputMode === 'smart') {
+              const inp = document.getElementById('input-smart');
+              inp.value = `${label} `;
+              inp.focus();
+              updateSmartPreview();
+            } else {
+              document.getElementById('input-item').value = label;
+              document.getElementById('input-amount').focus();
+            }
+          });
+          container.appendChild(btn);
+        });
+        updateSmartPreview();
+      }
+
+      function updateSmartPreview() {
+        const val = document.getElementById('input-smart').value.trim();
+        const preview = document.getElementById('smart-preview');
+        if (!val) {
+          preview.innerHTML = `<span>自動分類 · 打完按 Enter 即記</span>`;
+          return;
+        }
+        const parsed = parseSmartInput(val);
+        if (!parsed || parsed.error) {
+          preview.innerHTML = `<span style="color: var(--warning);">${parsed ? parsed.error : ''}</span>`;
+          return;
+        }
+        const cat = getCategoryMeta(parsed.category);
+        preview.innerHTML = `<span><strong class="text-[var(--foreground)]">${escapeHtml(parsed.title)}</strong> · <strong class="tabular-nums text-[var(--foreground)]">${formatHKD(parsed.amount)}</strong> · ${cat.label}</span>`;
+      }
+
+      function renderTransactions() {
+        const isCurrent = selectedCycle === currentCycleKey();
+        document.getElementById('search-drawer').classList.toggle('hidden', !searchOpen);
+        const scopeBtn = document.getElementById('btn-search-scope');
+        scopeBtn.textContent = searchAllCycles ? '全部期數' : '只搵本期';
+        scopeBtn.style.borderColor = searchAllCycles ? 'var(--primary)' : '';
+        scopeBtn.style.color = searchAllCycles ? 'var(--primary)' : '';
+
+        document.getElementById('tx-section-title').textContent = searchAllCycles && searchQuery
+          ? '跨期搜尋結果' : (isCurrent ? '本期紀錄' : `${formatShortCycle(selectedCycle)}紀錄`);
+
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+          const active = btn.dataset.filter === currentFilter;
+          btn.className = active
+            ? 'filter-btn px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-xs cursor-pointer'
+            : 'filter-btn px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        });
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = state.transactions
+          .filter((tx) => (searchAllCycles && q) || txInCycle(tx, selectedCycle))
+          .filter((tx) => currentFilter === 'all' || tx.type === currentFilter)
+          .filter((tx) => {
+            if (!q) return true;
+            const cat = getCategoryMeta(tx.category).label.toLowerCase();
+            const acc = tx.type === 'transfer'
+              ? `${ACCOUNT_NAMES[tx.fromAccount]} ${ACCOUNT_NAMES[tx.toAccount]} 互轉`
+              : ACCOUNT_NAMES[tx.account || 'boc'];
+            return tx.title.toLowerCase().includes(q) || cat.includes(q) || acc.toLowerCase().includes(q) || String(tx.amount).includes(q);
+          })
+          .sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+
+        const wrap = document.getElementById('tx-grouped-list');
+        const empty = document.getElementById('tx-empty');
+        wrap.innerHTML = '';
+        if (filtered.length === 0) { empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        const groups = [], map = {};
+        filtered.forEach((tx) => {
+          const key = tx.date || todayStr();
+          if (!map[key]) { map[key] = { date: key, items: [], dayExp: 0, dayInc: 0 }; groups.push(map[key]); }
+          map[key].items.push(tx);
+          if (tx.type === 'expense') map[key].dayExp += tx.amount;
+          else if (tx.type === 'income') map[key].dayInc += tx.amount;
+        });
+
+        groups.forEach((g) => {
+          const section = document.createElement('div');
+          section.className = 'border-b border-[var(--card-border)] last:border-b-0';
+          const parts = [];
+          if (g.dayExp > 0) parts.push(`洗 ${formatHKD(g.dayExp)}`);
+          if (g.dayInc > 0) parts.push(`入 +${formatHKD(g.dayInc)}`);
+          if (parts.length === 0) parts.push('自己互轉');
+
+          const header = document.createElement('div');
+          header.className = 'px-4 py-2 bg-[var(--content)]/55 flex items-center justify-between text-xs text-[var(--muted-foreground)]';
+          header.innerHTML = `<span class="font-medium">${formatDayHeader(g.date)}</span><span class="tabular-nums font-medium">${parts.join(' · ')}</span>`;
+          section.appendChild(header);
+
+          const ul = document.createElement('ul');
+          ul.className = 'divide-y divide-[var(--card-border)]';
+          g.items.forEach((tx) => {
+            const cat = getCategoryMeta(tx.category);
+            const li = document.createElement('li');
+            li.className = 'px-4 py-3 flex items-center justify-between gap-2 item-enter hover:bg-[var(--content)]/45 transition-colors';
+            let amountText = `-${formatHKD(tx.amount)}`;
+            let amountColor = 'var(--foreground)';
+            let subMeta = `${cat.label} · ${ACCOUNT_NAMES[tx.account || 'boc']}`;
+            if (tx.type === 'income') { amountText = `+${formatHKD(tx.amount)}`; amountColor = 'var(--success)'; }
+            else if (tx.type === 'transfer') { amountText = formatHKD(tx.amount); amountColor = 'var(--muted-foreground)'; subMeta = `${ACCOUNT_NAMES[tx.fromAccount]} → ${ACCOUNT_NAMES[tx.toAccount]}（唔計支出）`; }
+
+            li.innerHTML = `
+              <button type="button" data-edit="${tx.id}" class="flex-1 flex items-center justify-between gap-3 min-w-0 text-left cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium truncate">${escapeHtml(tx.title)}</p>
+                    <p class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">${subMeta}</p>
+                  </div>
+                </div>
+                <span class="text-sm font-semibold tabular-nums shrink-0" style="color: ${amountColor};">${amountText}</span>
+              </button>
+              <button type="button" data-del="${tx.id}" title="刪除"
+                class="w-7 h-7 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--error)] chip-tint flex items-center justify-center shrink-0 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+              </button>`;
+            li.querySelector('[data-edit]').addEventListener('click', () => openEditModal(tx.id));
+            li.querySelector('[data-del]').addEventListener('click', () => deleteTransaction(tx.id));
+            ul.appendChild(li);
+          });
+          section.appendChild(ul);
+          wrap.appendChild(section);
+        });
+      }
+
+      function renderAccountsTab() {
+        const { boc, hangseng, total } = getAccountBalances();
+        const { cycleExpense, cycleIncome, savingsRate, netToHangSeng } = getCycleTotals(selectedCycle);
+        const lowLine = Number(state.settings.bocLowThreshold) || 0;
+        const bocLow = lowLine > 0 && boc < lowLine;
+
+        document.getElementById('stat-total-cash').textContent = formatHKD(total);
+        const bocEl = document.getElementById('bal-boc');
+        bocEl.textContent = formatHKD(boc);
+        bocEl.style.color = bocLow ? 'var(--warning)' : 'var(--foreground)';
+        const bocCard = document.getElementById('card-boc');
+        const bocHint = document.getElementById('boc-status-hint');
+        if (bocLow) {
+          bocCard.className = 'rounded-xl surface-warning border p-3 space-y-1 transition-all';
+          bocHint.style.color = 'var(--warning)';
+          bocHint.textContent = '餘額偏低 · 可由恒生轉入';
+        } else {
+          bocCard.className = 'rounded-xl bg-[var(--content)] border border-transparent p-3 space-y-1 transition-all';
+          bocHint.style.color = 'var(--muted-foreground)';
+          bocHint.textContent = `每月 ${getPayday()} 號出糧`;
+        }
+        document.getElementById('bal-hangseng').textContent = formatHKD(hangseng);
+        document.getElementById('hs-cycle-net').textContent = netToHangSeng > 0
+          ? `本期淨存入 +${formatHKD(netToHangSeng)}`
+          : netToHangSeng < 0 ? `本期轉返中銀 ${formatHKD(Math.abs(netToHangSeng))}` : '本期未有互轉';
+
+        document.getElementById('acc-cycle-income').textContent = `+${formatHKD(cycleIncome)}`;
+        document.getElementById('acc-cycle-expense').textContent = formatHKD(cycleExpense);
+        const rateEl = document.getElementById('acc-savings-rate');
+        rateEl.textContent = savingsRate === null ? '-' : `${savingsRate}%`;
+        rateEl.style.color = savingsRate !== null && savingsRate >= 20 ? 'var(--success)' : 'var(--foreground)';
+
+        const activeCard = 'p-2.5 rounded-xl border border-[var(--primary)] bg-[var(--content)] text-left transition-all cursor-pointer';
+        const idleCard = 'p-2.5 rounded-xl border border-[var(--border)] bg-transparent text-left opacity-70 hover:opacity-100 transition-all cursor-pointer';
+        document.getElementById('dir-boc-hs').className = transferDirection === 'boc_to_hs' ? activeCard : idleCard;
+        document.getElementById('dir-hs-boc').className = transferDirection === 'hs_to_boc' ? activeCard : idleCard;
+        document.getElementById('dir-to-other').className = (transferDirection === 'to_other' ? activeCard : idleCard) + ' w-full flex items-center justify-between gap-2';
+
+        const isOther = transferDirection === 'to_other';
+        document.getElementById('transfer-other-account-row').classList.toggle('hidden', !isOther);
+        const tfA = 'px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-xs cursor-pointer';
+        const tfI = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] cursor-pointer';
+        document.getElementById('tf-from-boc').className = transferOtherFrom === 'boc' ? tfA : tfI;
+        document.getElementById('tf-from-hs').className = transferOtherFrom === 'hangseng' ? tfA : tfI;
+        document.getElementById('input-transfer-note').placeholder = isOther ? '轉俾邊個（例：阿明夾飯錢）' : '備註（可留空）';
+        document.getElementById('btn-transfer-submit').textContent = isOther
+          ? `確認從${ACCOUNT_NAMES[transferOtherFrom]}轉帳俾他人（計入支出）`
+          : '確認自己互轉（唔計入支出）';
+
+        const chipAmts = isOther ? [100, 200, 500, 1000, 2000] : [1000, 2000, 5000, 10000];
+        const tfChips = document.getElementById('tf-amount-chips');
+        tfChips.innerHTML = '';
+        chipAmts.forEach((amt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 px-3 py-1 rounded-full text-xs font-medium chip-tint border border-[var(--border)] tabular-nums cursor-pointer';
+          btn.textContent = `$${amt.toLocaleString('en-HK')}`;
+          btn.addEventListener('click', () => { document.getElementById('input-transfer-amount').value = amt; });
+          tfChips.appendChild(btn);
+        });
+
+        const shortC = formatShortCycle(selectedCycle);
+        document.getElementById('recurring-subtitle').textContent = `剔選項目即可一鍵入落 ${formatCycleLabel(selectedCycle)}`;
+        document.getElementById('btn-apply-recurring').textContent = `一鍵入帳所選項目落 ${shortC}`;
+        const cycleTitles = new Set(state.transactions.filter((tx) => txInCycle(tx, selectedCycle)).map((tx) => tx.title));
+        const list = document.getElementById('recurring-list');
+        list.innerHTML = '';
+        state.recurring.forEach((item) => {
+          const already = cycleTitles.has(item.title);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 rounded-xl bg-[var(--content)] px-3 py-2';
+          let amtText = `-${formatHKD(item.amount)}`, amtColor = 'var(--foreground)';
+          let tag = `${ACCOUNT_NAMES[item.account || 'boc']} · ${getCategoryMeta(item.category).label}`;
+          if (item.type === 'income') { amtText = `+${formatHKD(item.amount)}`; amtColor = 'var(--success)'; }
+          else if (item.type === 'transfer') { amtText = formatHKD(item.amount); amtColor = 'var(--muted-foreground)'; tag = '中銀 → 恒生'; }
+          row.innerHTML = `
+            <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
+              <input type="checkbox" data-rec-check="${item.id}" ${already ? '' : 'checked'} class="w-4 h-4 accent-[var(--primary)] shrink-0" />
+              <div class="min-w-0">
+                <p class="text-sm font-medium truncate">${escapeHtml(item.title)}</p>
+                <p class="text-xs text-[var(--muted-foreground)]">${already ? `${shortC}已有（預設唔重複）` : tag}</p>
+              </div>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-semibold tabular-nums" style="color: ${amtColor};">${amtText}</span>
+              <button type="button" data-rec-del="${item.id}" title="移除" class="w-6 h-6 rounded-md text-[var(--muted-foreground)] hover:text-[var(--error)] flex items-center justify-center cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+              </button>
+            </div>`;
+          row.querySelector('[data-rec-del]').addEventListener('click', () => {
+            state.recurring = state.recurring.filter((r) => r.id !== item.id);
+            saveState();
+            renderAccountsTab();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function renderStats() {
+        const payday = getPayday();
+        document.getElementById('stats-cycle-subtitle').textContent = payday === 1
+          ? '自然月對比 · 撳柱狀圖睇詳情'
+          : `每月 ${payday} 號起計週期（唔計自己互轉）`;
+
+        document.querySelectorAll('.chart-mode-btn').forEach((btn) => {
+          const active = btn.dataset.chartMode === chartMode;
+          btn.className = active
+            ? 'chart-mode-btn px-2 py-1 rounded-md font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-xs cursor-pointer'
+            : 'chart-mode-btn px-2 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        });
+
+        const cycleKeys = getRecentCycleKeys(6);
+        const { monthlyBudget, warnPercent } = state.settings;
+        const series = cycleKeys.map((key) => {
+          const t = getCycleTotals(key);
+          return {
+            key, short: `${parseInt(key.split('-')[1], 10)}月`,
+            expense: t.cycleExpense, income: t.cycleIncome, net: t.net, savingsRate: t.savingsRate,
+            over: monthlyBudget > 0 && t.cycleExpense > monthlyBudget,
+            warn: monthlyBudget > 0 && t.cycleExpense <= monthlyBudget && (t.cycleExpense / monthlyBudget) * 100 >= warnPercent
+          };
+        });
+
+        const activeExp = series.filter((m) => m.expense > 0);
+        const avgExp = activeExp.length > 0 ? activeExp.reduce((s, m) => s + m.expense, 0) / activeExp.length : 0;
+        const rateItems = series.filter((m) => m.savingsRate !== null);
+        const avgRate = rateItems.length > 0 ? Math.round(rateItems.reduce((s, m) => s + m.savingsRate, 0) / rateItems.length) : null;
+        const overCount = series.filter((m) => m.over).length;
+
+        document.getElementById('kpi-avg-expense').textContent = formatHKD(avgExp);
+        document.getElementById('kpi-avg-savings').textContent = avgRate !== null ? `${avgRate}%` : '-';
+        const overEl = document.getElementById('kpi-over-count');
+        overEl.textContent = `${overCount} / ${series.length} 期`;
+        overEl.style.color = overCount > 0 ? 'var(--error)' : 'var(--success)';
+
+        const chartEl = document.getElementById('multi-cycle-chart');
+        const chartHeight = 144;
+        let maxVal = 1000;
+        if (chartMode === 'expense') maxVal = Math.max(monthlyBudget * 1.18, ...series.map((m) => m.expense), 1000);
+        else if (chartMode === 'both') maxVal = Math.max(...series.map((m) => Math.max(m.income, m.expense)), 1000) * 1.1;
+        else maxVal = Math.max(...series.map((m) => Math.abs(m.net)), 1000) * 1.15;
+        const budgetBottomPx = Math.min(chartHeight - 10, Math.round((monthlyBudget / maxVal) * chartHeight));
+
+        let barsHtml = '';
+        series.forEach((m) => {
+          const isSel = m.key === selectedCycle;
+          const expPx = m.expense > 0 ? Math.max(6, Math.round((m.expense / maxVal) * chartHeight)) : 3;
+          const incPx = m.income > 0 ? Math.max(6, Math.round((m.income / maxVal) * chartHeight)) : 3;
+          const netPx = Math.abs(m.net) > 0 ? Math.max(6, Math.round((Math.abs(m.net) / maxVal) * chartHeight)) : 3;
+          const expColor = m.over ? 'var(--error)' : m.warn ? 'var(--warning)' : 'var(--primary)';
+          const ring = isSel ? 'bg-[var(--content)] ring-1 ring-[var(--border)]' : 'hover:bg-[var(--content)]/60';
+
+          if (chartMode === 'expense') {
+            barsHtml += `<button type="button" data-select-cycle="${m.key}" class="flex flex-col items-center rounded-xl py-1.5 px-1 transition-all cursor-pointer ${ring}">
+              <span class="text-xs tabular-nums leading-none mb-1.5 ${isSel ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${formatCompactHKD(m.expense)}</span>
+              <div class="w-full flex items-end justify-center" style="height:${chartHeight}px;"><div class="w-7 rounded-t-lg transition-all duration-300 ${isSel ? 'opacity-100' : 'opacity-75'}" style="height:${expPx}px;background:${expColor};"></div></div>
+              <span class="text-xs mt-1.5 leading-none ${isSel ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${m.short}</span></button>`;
+          } else if (chartMode === 'both') {
+            barsHtml += `<button type="button" data-select-cycle="${m.key}" class="flex flex-col items-center rounded-xl py-1.5 px-0.5 transition-all cursor-pointer ${ring}">
+              <span class="text-xs tabular-nums leading-none mb-1.5 font-medium" style="color:var(--success);">${m.savingsRate !== null ? `儲${m.savingsRate}%` : '-'}</span>
+              <div class="w-full flex items-end justify-center gap-1" style="height:${chartHeight}px;">
+                <div class="w-3 rounded-t-md ${isSel ? 'opacity-100' : 'opacity-75'}" style="height:${incPx}px;background:var(--success);"></div>
+                <div class="w-3 rounded-t-md ${isSel ? 'opacity-100' : 'opacity-75'}" style="height:${expPx}px;background:${expColor};"></div>
+              </div>
+              <span class="text-xs mt-1.5 leading-none ${isSel ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${m.short}</span></button>`;
+          } else {
+            barsHtml += `<button type="button" data-select-cycle="${m.key}" class="flex flex-col items-center rounded-xl py-1.5 px-1 transition-all cursor-pointer ${ring}">
+              <span class="text-xs tabular-nums leading-none mb-1.5 ${isSel ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${formatCompactHKD(m.net)}</span>
+              <div class="w-full flex items-end justify-center" style="height:${chartHeight}px;"><div class="w-7 rounded-t-lg ${isSel ? 'opacity-100' : 'opacity-75'}" style="height:${netPx}px;background:${m.net >= 0 ? 'var(--success)' : 'var(--error)'};"></div></div>
+              <span class="text-xs mt-1.5 leading-none ${isSel ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${m.short}</span></button>`;
+          }
+        });
+
+        const budgetLine = chartMode === 'expense' && monthlyBudget > 0
+          ? `<div class="pointer-events-none absolute left-0 right-0 flex items-center" style="bottom:${budgetBottomPx + 26}px;">
+               <div class="w-full border-t border-dashed border-[var(--error)]/60"></div>
+               <span class="absolute right-0 -top-4 text-xs px-1.5 py-0.5 rounded bg-[var(--card)]/90 font-medium tabular-nums" style="color:var(--error);">預算 ${formatCompactHKD(monthlyBudget)}</span>
+             </div>` : '';
+        chartEl.innerHTML = `${budgetLine}<div class="grid grid-cols-6 gap-1 relative z-10">${barsHtml}</div>`;
+        chartEl.querySelectorAll('[data-select-cycle]').forEach((btn) => {
+          btn.addEventListener('click', () => { selectedCycle = btn.dataset.selectCycle; renderAll(); });
+        });
+
+        const legendEl = document.getElementById('chart-legend');
+        legendEl.innerHTML = chartMode === 'expense'
+          ? `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--primary);"></span>預算內</span>
+             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--warning);"></span>警戒線</span>
+             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--error);"></span>超支</span>`
+          : chartMode === 'both'
+          ? `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--success);"></span>收入</span>
+             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--primary);"></span>支出</span>
+             <span>頂部 = 當期儲蓄率</span>`
+          : `<span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs" style="background:var(--success);"></span>每期淨儲蓄（收入 − 支出）</span>`;
+
+        const selTotals = getCycleTotals(selectedCycle);
+        const prevKey = shiftMonthKey(selectedCycle, -1);
+        const prevTotals = getCycleTotals(prevKey);
+        const diff = selTotals.cycleExpense - prevTotals.cycleExpense;
+        const pctDiff = prevTotals.cycleExpense > 0 ? Math.round((Math.abs(diff) / prevTotals.cycleExpense) * 100) : 0;
+        const overAmt = selTotals.cycleExpense - monthlyBudget;
+        let momHtml = `<span class="text-[var(--muted-foreground)]">${formatShortCycle(prevKey)}無紀錄</span>`;
+        if (prevTotals.cycleExpense > 0) {
+          momHtml = diff > 0
+            ? `<span style="color:var(--error);">較${formatShortCycle(prevKey)} +${formatHKD(diff)} (+${pctDiff}%)</span>`
+            : diff < 0 ? `<span style="color:var(--success);">較${formatShortCycle(prevKey)} -${formatHKD(Math.abs(diff))} (-${pctDiff}%)</span>`
+            : `<span class="text-[var(--muted-foreground)]">同${formatShortCycle(prevKey)}持平</span>`;
+        }
+        const badge = overAmt > 0
+          ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md surface-error border" style="color:var(--error);">超支 ${formatHKD(overAmt)}</span>`
+          : `<span class="text-xs font-semibold px-2 py-0.5 rounded-md surface-success border" style="color:var(--success);">預算內</span>`;
+
+        document.getElementById('chart-selected-detail').innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-sm font-semibold truncate">${formatCycleLabel(selectedCycle)}</span>${badge}
+            </div>
+            <button id="btn-view-cycle-tx" type="button" class="text-xs font-medium underline decoration-dotted hover:opacity-80 shrink-0 cursor-pointer">睇明細 →</button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+            <span>支出 <strong>${formatHKD(selTotals.cycleExpense)}</strong> · 淨存 <strong style="color:var(--success);">${formatHKD(selTotals.net)}</strong></span>
+            ${momHtml}
+          </div>`;
+        document.getElementById('btn-view-cycle-tx').addEventListener('click', () => { currentTab = 'home'; renderTabs(); });
+
+        const shortC = formatShortCycle(selectedCycle);
+        const prevShortC = formatShortCycle(prevKey);
+        document.getElementById('stats-cat-title').textContent = `${shortC}各類支出對比`;
+        document.getElementById('stats-cat-subtitle').textContent = `同${prevShortC}比較升跌`;
+        const expenses = state.transactions.filter((tx) => tx.type === 'expense' && txInCycle(tx, selectedCycle));
+        const prevExpenses = state.transactions.filter((tx) => tx.type === 'expense' && txInCycle(tx, prevKey));
+        const total = expenses.reduce((s, tx) => s + tx.amount, 0);
+        document.getElementById('stats-total-badge').textContent = formatHKD(total);
+
+        const grouped = {}, prevGrouped = {};
+        expenses.forEach((tx) => { grouped[tx.category] = (grouped[tx.category] || 0) + tx.amount; });
+        prevExpenses.forEach((tx) => { prevGrouped[tx.category] = (prevGrouped[tx.category] || 0) + tx.amount; });
+
+        const coreIds = ['bills', 'food', 'transport', 'shopping', 'medical', 'fun', 'transfer_out', ...state.customCategories.map((c) => c.id)];
+        const rows = Array.from(new Set([...coreIds, ...Object.keys(grouped), ...Object.keys(prevGrouped)]))
+          .filter((id) => id !== 'income' && id !== 'transfer')
+          .map((id) => ({ meta: getCategoryMeta(id), amt: grouped[id] || 0, prevAmt: prevGrouped[id] || 0 }))
+          .sort((a, b) => (b.amt - a.amt) || (b.prevAmt - a.prevAmt));
+
+        const container = document.getElementById('category-bars');
+        container.innerHTML = '';
+        rows.forEach(({ meta, amt, prevAmt }) => {
+          const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+          const delta = amt - prevAmt;
+          let deltaHtml = '';
+          if (amt === 0 && prevAmt === 0) deltaHtml = `<span class="text-[var(--muted-foreground)]">近兩期無支出</span>`;
+          else if (Math.abs(delta) < 1) deltaHtml = `<span class="text-[var(--muted-foreground)]">同${prevShortC}相若</span>`;
+          else if (delta > 0) deltaHtml = `<span style="color:var(--error);">較${prevShortC} +${formatHKD(delta)}</span>`;
+          else deltaHtml = `<span style="color:var(--success);">較${prevShortC} -${formatHKD(Math.abs(delta))}</span>`;
+
+          const row = document.createElement('div');
+          row.className = 'space-y-1.5';
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${meta.color};"></span>${escapeHtml(meta.label)}
+              </span>
+              <span class="tabular-nums font-semibold">${formatHKD(amt)} <span class="text-[var(--muted-foreground)] font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--content)] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%;background-color:${meta.color};"></div>
+            </div>
+            <div class="flex items-center justify-end text-xs tabular-nums">${deltaHtml}</div>`;
+          container.appendChild(row);
+        });
+      }
+
+      const editModal = document.getElementById('modal-edit');
+      function renderEditModalControls() {
+        const active = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+        const idle = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] cursor-pointer';
+        const incBtn = document.getElementById('edit-type-income');
+        document.getElementById('edit-type-expense').className = editingType === 'expense' ? active : idle;
+        document.getElementById('edit-type-transfer').className = editingType === 'transfer' ? active : idle;
+        incBtn.className = editingType === 'income' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer' : idle;
+        incBtn.style.backgroundColor = editingType === 'income' ? 'var(--success)' : '';
+        incBtn.style.color = editingType === 'income' ? 'var(--primary-foreground)' : '';
+
+        document.getElementById('edit-category-wrap').classList.toggle('hidden', editingType !== 'expense');
+        document.getElementById('edit-account-wrap').classList.toggle('hidden', editingType === 'transfer');
+        document.getElementById('edit-transfer-dir-wrap').classList.toggle('hidden', editingType !== 'transfer');
+
+        const pillWrap = document.getElementById('edit-category-pills');
+        pillWrap.innerHTML = '';
+        getAllCategories().filter((c) => c.id !== 'income' && c.id !== 'transfer').forEach((cat) => {
+          const isSel = editingCategory === cat.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSel
+            ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center gap-1.5 cursor-pointer'
+            : 'px-3 py-1.5 rounded-full text-xs font-medium chip-tint border border-[var(--border)] flex items-center gap-1.5 cursor-pointer';
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${isSel ? 'currentColor' : cat.color};"></span>${escapeHtml(cat.label)}`;
+          btn.addEventListener('click', () => { editingCategory = cat.id; renderEditModalControls(); });
+          pillWrap.appendChild(btn);
+        });
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'px-3 py-1.5 rounded-full text-xs font-medium border border-dashed border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer';
+        addBtn.textContent = '+ 新分類';
+        addBtn.addEventListener('click', () => {
+          document.getElementById('form-new-category').classList.remove('hidden');
+          document.getElementById('input-new-category').focus();
+        });
+        pillWrap.appendChild(addBtn);
+      }
+
+      function openEditModal(id) {
+        const tx = state.transactions.find((t) => t.id === id);
+        if (!tx) return;
+        editingTxId = id;
+        editingType = tx.type;
+        editingCategory = tx.category;
+        document.getElementById('edit-title').value = tx.title;
+        document.getElementById('edit-amount').value = tx.amount;
+        document.getElementById('edit-date').value = tx.date;
+        document.getElementById('edit-account').value = tx.account || 'boc';
+        document.getElementById('edit-transfer-dir').value = tx.fromAccount === 'hangseng' ? 'hs_to_boc' : 'boc_to_hs';
+        document.getElementById('form-new-category').classList.add('hidden');
+        renderEditModalControls();
+        editModal.classList.remove('hidden');
+        editModal.classList.add('flex');
+      }
+      function closeEditModal() {
+        editingTxId = null;
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+      }
+
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        const header = ['日期', '時間', '出糧期', '類型', '戶口/方向', '分類', '項目', '金額(HKD)'];
+        const sorted = [...state.transactions].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+        const lines = [header.join(',')];
+        sorted.forEach((tx) => {
+          const accCol = tx.type === 'transfer' ? `${ACCOUNT_NAMES[tx.fromAccount]}->${ACCOUNT_NAMES[tx.toAccount]}` : ACCOUNT_NAMES[tx.account || 'boc'];
+          const typeLabel = tx.type === 'income' ? '收入' : tx.type === 'transfer' ? '自己互轉' : '支出';
+          lines.push([tx.date || '', tx.time || '', formatCycleLabel(cycleKeyOfDate(tx.date)), typeLabel, accCol, getCategoryMeta(tx.category).label, `"${String(tx.title || '').replace(/"/g, '""')}"`, tx.type === 'expense' ? -tx.amount : tx.amount].join(','));
+        });
+        downloadFile('\uFEFF' + lines.join('\n'), `快手記帳_${todayStr().replace(/-/g, '')}.csv`, 'text/csv;charset=utf-8;');
+        showToast(`已匯出 ${sorted.length} 筆 CSV 紀錄`);
+      }
+
+      function exportJSON() {
+        downloadFile(JSON.stringify(state, null, 2), `快手記帳備份_${todayStr().replace(/-/g, '')}.json`, 'application/json;charset=utf-8;');
+        showToast('已下載完整 JSON 備份檔');
+      }
+
+      function renderTabs() {
+        const views = { home: 'view-home', stats: 'view-stats', accounts: 'view-accounts' };
+        const navs = { home: 'nav-home', stats: 'nav-stats', accounts: 'nav-accounts' };
+        Object.keys(views).forEach((k) => {
+          document.getElementById(views[k]).classList.toggle('hidden', currentTab !== k);
+          document.getElementById(navs[k]).className = currentTab === k
+            ? 'flex items-center justify-center gap-1.5 h-11 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors cursor-pointer'
+            : 'flex items-center justify-center gap-1.5 h-11 rounded-xl text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer';
+        });
+      }
+
+      function renderAll() {
+        renderSoundButton();
+        renderHeroAndAlarm();
+        renderEntryControls();
+        renderTransactions();
+        renderStats();
+        renderAccountsTab();
+        renderTabs();
+      }
+
+      // Event Bindings
+      document.getElementById('btn-prev-cycle').addEventListener('click', () => { selectedCycle = shiftMonthKey(selectedCycle, -1); renderAll(); });
+      document.getElementById('btn-next-cycle').addEventListener('click', () => { if (selectedCycle < currentCycleKey()) { selectedCycle = shiftMonthKey(selectedCycle, 1); renderAll(); } });
+      document.getElementById('btn-jump-today').addEventListener('click', () => { selectedCycle = currentCycleKey(); renderAll(); });
+      document.getElementById('btn-goto-accounts').addEventListener('click', () => { currentTab = 'accounts'; renderTabs(); });
+
+      document.getElementById('nav-home').addEventListener('click', () => { currentTab = 'home'; renderTabs(); });
+      document.getElementById('nav-stats').addEventListener('click', () => { currentTab = 'stats'; renderTabs(); });
+      document.getElementById('nav-accounts').addEventListener('click', () => { currentTab = 'accounts'; renderTabs(); });
+
+      document.getElementById('btn-toggle-options').addEventListener('click', () => { optionsOpen = !optionsOpen; renderEntryControls(); });
+      document.getElementById('type-expense').addEventListener('click', () => { currentEntryKind = 'expense'; renderEntryControls(); });
+      document.getElementById('type-income').addEventListener('click', () => { currentEntryKind = 'income'; renderEntryControls(); });
+      document.getElementById('type-other-tf').addEventListener('click', () => { currentEntryKind = 'other_tf'; renderEntryControls(); });
+      document.getElementById('acc-boc').addEventListener('click', () => { currentAccount = 'boc'; renderEntryControls(); });
+      document.getElementById('acc-hangseng').addEventListener('click', () => { currentAccount = 'hangseng'; renderEntryControls(); });
+      document.getElementById('day-today').addEventListener('click', () => { entryDayMode = 'today'; renderEntryControls(); });
+      document.getElementById('day-yesterday').addEventListener('click', () => { entryDayMode = 'yesterday'; renderEntryControls(); });
+      document.getElementById('btn-toggle-input-mode').addEventListener('click', () => { inputMode = inputMode === 'smart' ? 'twofield' : 'smart'; renderEntryControls(); });
+
+      document.getElementById('input-smart').addEventListener('input', updateSmartPreview);
+      document.getElementById('form-smart').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('input-smart');
+        const parsed = parseSmartInput(input.value);
+        if (!parsed || parsed.error) { showToast(parsed ? parsed.error : '請輸入項目同價錢，例如：譚仔 58', 'warning'); input.focus(); return; }
+        addTransaction({ type: parsed.txType, account: currentAccount, title: parsed.title, amount: parsed.amount, category: parsed.category });
+        input.value = '';
+        updateSmartPreview();
+      });
+
+      document.getElementById('form-twofield').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const itemEl = document.getElementById('input-item');
+        const amtEl = document.getElementById('input-amount');
+        const txType = currentEntryKind === 'income' ? 'income' : 'expense';
+        const title = itemEl.value.trim() || (txType === 'income' ? '其他收入' : currentEntryKind === 'other_tf' ? '轉帳俾其他人' : '一般消費');
+        const amount = parseFloat(amtEl.value);
+        if (!Number.isFinite(amount) || amount <= 0) { showToast('請輸入有效價錢', 'warning'); amtEl.focus(); return; }
+        addTransaction({ type: txType, account: currentAccount, title, amount, category: currentEntryKind === 'other_tf' ? 'transfer_out' : undefined });
+        itemEl.value = ''; amtEl.value = ''; itemEl.focus();
+      });
+
+      const chipForm = document.getElementById('form-custom-chip');
+      const chipInput = document.getElementById('input-custom-chip');
+      document.getElementById('btn-add-chip').addEventListener('click', () => {
+        chipForm.classList.toggle('hidden');
+        if (!chipForm.classList.contains('hidden')) chipInput.focus();
+      });
+      document.getElementById('btn-cancel-chip').addEventListener('click', () => { chipInput.value = ''; chipForm.classList.add('hidden'); });
+      chipForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const clean = chipInput.value.trim().slice(0, 14);
+        if (!clean) return;
+        const k = currentEntryKind === 'income' ? 'income' : 'expense';
+        if (!state.chips[k].includes(clean)) { state.chips[k].unshift(clean); saveState(); renderEntryControls(); showToast(`已新增「${clean}」`); }
+        chipInput.value = ''; chipForm.classList.add('hidden');
+      });
+
+      document.getElementById('btn-toggle-search').addEventListener('click', () => {
+        searchOpen = !searchOpen;
+        renderTransactions();
+        if (searchOpen) document.getElementById('input-search').focus();
+      });
+      document.getElementById('input-search').addEventListener('input', (e) => { searchQuery = e.target.value; renderTransactions(); });
+      document.getElementById('btn-search-scope').addEventListener('click', () => { searchAllCycles = !searchAllCycles; renderTransactions(); });
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { currentFilter = btn.dataset.filter; renderTransactions(); });
+      });
+      document.getElementById('toast-undo-btn').addEventListener('click', undoDelete);
+
+      document.getElementById('dir-boc-hs').addEventListener('click', () => { transferDirection = 'boc_to_hs'; renderAccountsTab(); });
+      document.getElementById('dir-hs-boc').addEventListener('click', () => { transferDirection = 'hs_to_boc'; renderAccountsTab(); });
+      document.getElementById('dir-to-other').addEventListener('click', () => { transferDirection = 'to_other'; renderAccountsTab(); });
+      document.getElementById('tf-from-boc').addEventListener('click', () => { transferOtherFrom = 'boc'; renderAccountsTab(); });
+      document.getElementById('tf-from-hs').addEventListener('click', () => { transferOtherFrom = 'hangseng'; renderAccountsTab(); });
+
+      document.getElementById('form-transfer').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amtEl = document.getElementById('input-transfer-amount');
+        const noteEl = document.getElementById('input-transfer-note');
+        const amount = parseFloat(amtEl.value);
+        if (!Number.isFinite(amount) || amount <= 0) { showToast('請輸入轉帳金額', 'warning'); amtEl.focus(); return; }
+        if (transferDirection === 'to_other') {
+          addTransaction({ type: 'expense', account: transferOtherFrom, title: noteEl.value.trim() || '轉帳俾其他人', amount, category: 'transfer_out' });
+        } else {
+          const fromAccount = transferDirection === 'boc_to_hs' ? 'boc' : 'hangseng';
+          const toAccount = transferDirection === 'boc_to_hs' ? 'hangseng' : 'boc';
+          addTransaction({ type: 'transfer', fromAccount, toAccount, title: noteEl.value.trim() || (transferDirection === 'boc_to_hs' ? '存備用現金去恒生' : '由恒生轉返中銀用'), amount, category: 'transfer' });
+        }
+        amtEl.value = ''; noteEl.value = '';
+      });
+
+      document.getElementById('btn-toggle-add-rec').addEventListener('click', () => {
+        document.getElementById('form-add-recurring').classList.toggle('hidden');
+      });
+      document.getElementById('form-add-recurring').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const type = document.getElementById('rec-type').value;
+        const title = document.getElementById('rec-title').value.trim();
+        const amount = parseFloat(document.getElementById('rec-amount').value);
+        if (!title || !Number.isFinite(amount) || amount <= 0) { showToast('請輸入固定項目名同金額', 'warning'); return; }
+        const entry = { id: 'rec_' + Date.now(), type, title, amount: Math.round(amount * 100) / 100, category: detectCategory(title, type) };
+        if (type === 'transfer') { entry.fromAccount = 'boc'; entry.toAccount = 'hangseng'; } else { entry.account = 'boc'; }
+        state.recurring.push(entry);
+        saveState();
+        document.getElementById('rec-title').value = ''; document.getElementById('rec-amount').value = '';
+        document.getElementById('form-add-recurring').classList.add('hidden');
+        renderAccountsTab();
+      });
+      document.getElementById('btn-apply-recurring').addEventListener('click', () => {
+        const checks = document.querySelectorAll('#recurring-list [data-rec-check]:checked');
+        if (checks.length === 0) { showToast('請最少剔選一個項目', 'warning'); return; }
+        const startDate = getCycleRange(selectedCycle).start;
+        let added = 0;
+        checks.forEach((chk) => {
+          const item = state.recurring.find((r) => r.id === chk.dataset.recCheck);
+          if (item) { addTransaction({ ...item, date: startDate }, true); added++; }
+        });
+        showToast(`已一鍵入帳 ${added} 個項目落${formatShortCycle(selectedCycle)}`);
+      });
+
+      document.querySelectorAll('.chart-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { chartMode = btn.dataset.chartMode; renderStats(); });
+      });
+
+      // Backup & Restore JSON / CSV
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('btn-export-csv-acc').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-csv-modal').addEventListener('click', exportCSV);
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !parsed.settings || !Array.isArray(parsed.transactions)) throw new Error('格式不符');
+            state = { ...createFreshEmptyState(), ...parsed };
+            selectedCycle = currentCycleKey();
+            saveState();
+            renderAll();
+            showToast(`已還原 ${state.transactions.length} 筆備份紀錄`);
+          } catch (err) {
+            showToast('備份檔格式唔正確，未能還原', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      const calModal = document.getElementById('modal-calibrate');
+      document.getElementById('btn-open-calibrate').addEventListener('click', () => {
+        const b = getAccountBalances();
+        document.getElementById('cal-boc').value = Math.round(b.boc * 100) / 100;
+        document.getElementById('cal-hs').value = Math.round(b.hangseng * 100) / 100;
+        calModal.classList.remove('hidden'); calModal.classList.add('flex');
+      });
+      const closeCal = () => { calModal.classList.add('hidden'); calModal.classList.remove('flex'); };
+      document.getElementById('btn-close-calibrate').addEventListener('click', closeCal);
+      calModal.addEventListener('click', (e) => { if (e.target === calModal) closeCal(); });
+      document.getElementById('btn-save-calibrate').addEventListener('click', () => {
+        const tb = parseFloat(document.getElementById('cal-boc').value);
+        const th = parseFloat(document.getElementById('cal-hs').value);
+        if (!Number.isFinite(tb) || !Number.isFinite(th)) { showToast('請輸入有效數字', 'warning'); return; }
+        const curr = getAccountBalances();
+        state.accounts.bocInitial += (tb - curr.boc);
+        state.accounts.hangsengInitial += (th - curr.hangseng);
+        saveState(); closeCal(); renderAll();
+        showToast('已對齊中銀同恒生餘額');
+      });
+
+      document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
+      editModal.addEventListener('click', (e) => { if (e.target === editModal) closeEditModal(); });
+      document.getElementById('edit-type-expense').addEventListener('click', () => { editingType = 'expense'; if (editingCategory === 'income' || editingCategory === 'transfer') editingCategory = 'food'; renderEditModalControls(); });
+      document.getElementById('edit-type-income').addEventListener('click', () => { editingType = 'income'; editingCategory = 'income'; renderEditModalControls(); });
+      document.getElementById('edit-type-transfer').addEventListener('click', () => { editingType = 'transfer'; editingCategory = 'transfer'; renderEditModalControls(); });
+      document.getElementById('btn-cancel-new-cat').addEventListener('click', () => {
+        document.getElementById('input-new-category').value = '';
+        document.getElementById('form-new-category').classList.add('hidden');
+      });
+      document.getElementById('form-new-category').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const label = document.getElementById('input-new-category').value.trim().slice(0, 10);
+        if (!label) return;
+        const existing = getAllCategories().find((c) => c.label === label);
+        if (existing) { editingCategory = existing.id; }
+        else {
+          const id = 'cat_' + Date.now();
+          const color = CUSTOM_CAT_COLORS[state.customCategories.length % CUSTOM_CAT_COLORS.length];
+          state.customCategories.push({ id, label, color, keywords: [label.toLowerCase()] });
+          editingCategory = id;
+          saveState();
+        }
+        document.getElementById('input-new-category').value = '';
+        document.getElementById('form-new-category').classList.add('hidden');
+        renderEditModalControls();
+      });
+
+      document.getElementById('btn-edit-save').addEventListener('click', () => {
+        const tx = state.transactions.find((t) => t.id === editingTxId);
+        if (!tx) return;
+        const title = document.getElementById('edit-title').value.trim();
+        const amount = parseFloat(document.getElementById('edit-amount').value);
+        const date = document.getElementById('edit-date').value || tx.date;
+        if (!title) { showToast('請填寫項目名稱', 'warning'); return; }
+        if (!Number.isFinite(amount) || amount <= 0) { showToast('金額需要大過 0', 'warning'); return; }
+        const oldCat = tx.category;
+        tx.type = editingType;
+        tx.title = title;
+        tx.amount = Math.round(amount * 100) / 100;
+        tx.date = date;
+        if (editingType === 'transfer') {
+          const dir = document.getElementById('edit-transfer-dir').value;
+          tx.fromAccount = dir === 'hs_to_boc' ? 'hangseng' : 'boc';
+          tx.toAccount = dir === 'hs_to_boc' ? 'boc' : 'hangseng';
+          tx.category = 'transfer';
+          delete tx.account;
+        } else {
+          tx.account = document.getElementById('edit-account').value || 'boc';
+          tx.category = editingType === 'income' ? 'income' : editingCategory;
+          delete tx.fromAccount; delete tx.toAccount;
+          if (editingType === 'expense' && tx.category !== oldCat && title.length >= 2) {
+            state.learnedKeywords[title.toLowerCase()] = tx.category;
+          }
+        }
+        saveState(); closeEditModal(); renderAll();
+        showToast(editingType === 'expense' && tx.category !== oldCat ? `已更新，並記住「${title}」→ ${getCategoryMeta(tx.category).label}` : '已更新紀錄');
+      });
+      document.getElementById('btn-edit-delete').addEventListener('click', () => {
+        const id = editingTxId; closeEditModal(); if (id) deleteTransaction(id);
+      });
+
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        state.settings.soundEnabled = !state.settings.soundEnabled;
+        saveState(); renderSoundButton();
+        showToast(state.settings.soundEnabled ? '已開啟警號聲效' : '已靜音（仍會顯示紅色警示）');
+      });
+      document.getElementById('btn-test-siren').addEventListener('click', () => {
+        if (!state.settings.soundEnabled) { state.settings.soundEnabled = true; saveState(); renderSoundButton(); }
+        playAlarmSound('danger', true);
+        const banner = document.getElementById('alarm-banner');
+        banner.classList.remove('alarm-shake'); void banner.offsetWidth; banner.classList.add('alarm-shake');
+      });
+
+      const settingsModal = document.getElementById('modal-settings');
+      function updatePaydayPreview(val) {
+        const p = Math.max(1, Math.min(28, parseInt(val, 10) || 28));
+        document.getElementById('setting-payday-preview').textContent = p === 1 ? '每月 1號 至 月尾' : `每月 ${p}號 至 下月 ${p - 1}號`;
+      }
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        clearConfirmArmed = false;
+        document.getElementById('btn-clear-all').textContent = '清空正式開帳';
+        document.getElementById('setting-payday').value = getPayday();
+        updatePaydayPreview(getPayday());
+        document.getElementById('setting-monthly').value = state.settings.monthlyBudget;
+        document.getElementById('setting-daily').value = state.settings.dailyBudget;
+        document.getElementById('setting-boc-low').value = state.settings.bocLowThreshold ?? 2000;
+        document.getElementById('setting-warn-pct').value = state.settings.warnPercent;
+        document.getElementById('setting-warn-readout').textContent = `${state.settings.warnPercent}%`;
+        settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
+      });
+      const closeSettings = () => { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); };
+      document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+      settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+      document.getElementById('setting-payday').addEventListener('input', (e) => updatePaydayPreview(e.target.value));
+      document.getElementById('setting-warn-pct').addEventListener('input', (e) => { document.getElementById('setting-warn-readout').textContent = `${e.target.value}%`; });
+      document.getElementById('btn-modal-test-sound').addEventListener('click', async () => {
+        const wasOff = !state.settings.soundEnabled;
+        state.settings.soundEnabled = true;
+        await playAlarmSound('danger', true);
+        if (wasOff) state.settings.soundEnabled = false;
+      });
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        const p = parseInt(document.getElementById('setting-payday').value, 10);
+        const m = parseFloat(document.getElementById('setting-monthly').value);
+        const d = parseFloat(document.getElementById('setting-daily').value);
+        const low = parseFloat(document.getElementById('setting-boc-low').value);
+        const w = parseInt(document.getElementById('setting-warn-pct').value, 10);
+        if (!Number.isFinite(p) || p < 1 || p > 28) { showToast('出糧日請填 1 至 28 號', 'warning'); return; }
+        if (!Number.isFinite(m) || m < 100) { showToast('每期預算最少 HK$100', 'warning'); return; }
+        state.settings.paydayDay = p;
+        state.settings.monthlyBudget = m;
+        state.settings.dailyBudget = Number.isFinite(d) && d >= 0 ? d : 0;
+        state.settings.bocLowThreshold = Number.isFinite(low) && low >= 0 ? low : 0;
+        state.settings.warnPercent = w;
+        selectedCycle = currentCycleKey();
+        saveState(); closeSettings(); renderAll();
+        showToast('已儲存設定');
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        const btn = document.getElementById('btn-clear-all');
+        if (!clearConfirmArmed) {
+          clearConfirmArmed = true;
+          btn.textContent = '再撳確認清空';
+          return;
+        }
+        clearConfirmArmed = false;
+        const keepSettings = { ...state.settings };
+        state = createFreshEmptyState();
+        state.settings = keepSettings;
+        selectedCycle = currentCycleKey();
+        searchQuery = '';
+        document.getElementById('input-search').value = '';
+        saveState(); closeSettings(); renderAll();
+        showToast('已清空示範資料！去「戶口」校準餘額即可正式用');
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state = createDemoState();
+        selectedCycle = currentCycleKey();
+        entryDayMode = 'today';
+        searchQuery = '';
+        document.getElementById('input-search').value = '';
+        saveState(); closeSettings(); renderAll();
+        showToast('已載入示範資料');
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
