@@ -131,7 +131,7 @@
                 class="col-span-7 h-12 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
               <div class="col-span-5 relative">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] font-medium">HK$</span>
-                <input id="input-amount" type="number" inputmode="decimal" step="0.1" min="0"
+                <input id="input-amount" type="number" inputmode="decimal" step="0.01" min="0"
                   placeholder="價錢"
                   class="w-full h-12 pl-10 pr-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
               </div>
@@ -373,7 +373,7 @@
           <div class="grid grid-cols-12 gap-2">
             <div class="col-span-5 relative">
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] font-medium">HK$</span>
-              <input id="input-transfer-amount" type="number" inputmode="decimal" step="1" min="0" placeholder="金額"
+              <input id="input-transfer-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="金額"
                 class="w-full h-11 pl-10 pr-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
             </div>
             <input id="input-transfer-note" type="text" autocomplete="off" placeholder="備註（可留空）"
@@ -410,7 +410,7 @@
               </select>
               <input id="rec-title" type="text" placeholder="項目名"
                 class="col-span-4 h-9 px-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
-              <input id="rec-amount" type="number" inputmode="decimal" step="1" min="0" placeholder="金額"
+              <input id="rec-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="金額"
                 class="col-span-4 h-9 px-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
             </div>
             <button type="submit"
@@ -506,12 +506,12 @@
       <div class="space-y-3">
         <div>
           <label for="cal-boc" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">中銀（出糧 / 日常）結餘（HK$）</label>
-          <input id="cal-boc" type="number" inputmode="decimal" step="0.1"
+          <input id="cal-boc" type="number" inputmode="decimal" step="0.01"
             class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
         </div>
         <div>
           <label for="cal-hs" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">恒生（備用現金）結餘（HK$）</label>
-          <input id="cal-hs" type="number" inputmode="decimal" step="0.1"
+          <input id="cal-hs" type="number" inputmode="decimal" step="0.01"
             class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
         </div>
       </div>
@@ -547,7 +547,7 @@
           </div>
           <div class="col-span-5">
             <label for="edit-amount" class="block text-xs text-[var(--muted-foreground)] mb-1">金額（HK$）</label>
-            <input id="edit-amount" type="number" inputmode="decimal" step="0.1" min="0"
+            <input id="edit-amount" type="number" inputmode="decimal" step="0.01" min="0"
               class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
           </div>
         </div>
@@ -622,19 +622,19 @@
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label for="setting-monthly" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">每期支出預算（HK$）</label>
-            <input id="setting-monthly" type="number" min="100" step="100"
+            <input id="setting-monthly" type="number" inputmode="decimal" min="100" step="0.01"
               class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
           </div>
           <div>
             <label for="setting-daily" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">每日上限（0=唔限）</label>
-            <input id="setting-daily" type="number" min="0" step="50"
+            <input id="setting-daily" type="number" inputmode="decimal" min="0" step="0.01"
               class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
           </div>
         </div>
 
         <div>
           <label for="setting-boc-low" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">中銀低餘額提醒線（HK$）</label>
-          <input id="setting-boc-low" type="number" min="0" step="500"
+          <input id="setting-boc-low" type="number" inputmode="decimal" min="0" step="0.01"
             class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
         </div>
 
@@ -789,10 +789,10 @@
         return `${clamped.getFullYear()}-${String(clamped.getMonth() + 1).padStart(2, '0')}-${String(clamped.getDate()).padStart(2, '0')}`;
       }
       function formatHKD(n) {
-        const val = Math.round(n * 100) / 100;
+        const val = Math.round((Number(n) || 0) * 100) / 100 || 0;
         const formatted = Number.isInteger(val)
           ? val.toLocaleString('en-HK')
-          : val.toLocaleString('en-HK', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+          : val.toLocaleString('en-HK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         return `HK$${formatted}`;
       }
       function formatCompactHKD(n) {
@@ -965,29 +965,34 @@
       let toastTimer = null;
 
       function parseSmartInput(raw) {
-        const text = raw.trim();
+        const text = raw
+          .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/(\d)[．。](\d)/g, '$1.$2')
+          .replace(/[＄]/g, '$')
+          .trim();
         if (!text) return null;
         let amountStr = null;
         let title = '';
-        const currMatch = text.match(/(?:hk\$|\$)\s*(\d+(?:\.\d{1,2})?)/i);
+        const currMatch = text.match(/(?:hk\$|\$)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i);
         if (currMatch) {
           amountStr = currMatch[1];
           title = text.replace(currMatch[0], ' ');
         } else {
-          const endMatch = text.match(/(^|[^\d.-])(\d+(?:\.\d{1,2})?)\s*$/);
+          const endMatch = text.match(/(^|[^\d.,-])(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:蚊|元|hkd)?\s*$/i);
           if (endMatch) {
             amountStr = endMatch[2];
-            title = text.slice(0, text.lastIndexOf(endMatch[2]));
+            const idx = text.lastIndexOf(endMatch[2]);
+            title = text.slice(0, idx);
           } else {
-            const startMatch = text.match(/^(\d+(?:\.\d{1,2})?)(?:\s+|$)/);
+            const startMatch = text.match(/^(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:蚊|元|hkd)?(?:\s+|$)/i);
             if (startMatch) {
               amountStr = startMatch[1];
               title = text.slice(startMatch[0].length);
             }
           }
         }
-        if (!amountStr) return { error: '請補上價錢，例如：午餐 65' };
-        const amount = parseFloat(amountStr);
+        if (!amountStr) return { error: '請補上價錢，例如：午餐 65.50' };
+        const amount = Math.round(parseFloat(amountStr.replace(/,/g, '')) * 100) / 100;
         if (!Number.isFinite(amount) || amount <= 0) return { error: '價錢需要大過 0' };
         title = title.replace(/[,，:：]+/g, ' ').trim();
         if (!title) {
@@ -2089,8 +2094,8 @@
         const th = parseFloat(document.getElementById('cal-hs').value);
         if (!Number.isFinite(tb) || !Number.isFinite(th)) { showToast('請輸入有效數字', 'warning'); return; }
         const curr = getAccountBalances();
-        state.accounts.bocInitial += (tb - curr.boc);
-        state.accounts.hangsengInitial += (th - curr.hangseng);
+        state.accounts.bocInitial = Math.round((state.accounts.bocInitial + (tb - curr.boc)) * 100) / 100;
+        state.accounts.hangsengInitial = Math.round((state.accounts.hangsengInitial + (th - curr.hangseng)) * 100) / 100;
         saveState(); closeCal(); renderAll();
         showToast('已對齊中銀同恒生餘額');
       });
@@ -2205,9 +2210,9 @@
         if (!Number.isFinite(p) || p < 1 || p > 28) { showToast('出糧日請填 1 至 28 號', 'warning'); return; }
         if (!Number.isFinite(m) || m < 100) { showToast('每期預算最少 HK$100', 'warning'); return; }
         state.settings.paydayDay = p;
-        state.settings.monthlyBudget = m;
-        state.settings.dailyBudget = Number.isFinite(d) && d >= 0 ? d : 0;
-        state.settings.bocLowThreshold = Number.isFinite(low) && low >= 0 ? low : 0;
+        state.settings.monthlyBudget = Math.round(m * 100) / 100;
+        state.settings.dailyBudget = Number.isFinite(d) && d >= 0 ? Math.round(d * 100) / 100 : 0;
+        state.settings.bocLowThreshold = Number.isFinite(low) && low >= 0 ? Math.round(low * 100) / 100 : 0;
         state.settings.warnPercent = w;
         selectedCycle = currentCycleKey();
         saveState(); closeSettings(); renderAll();

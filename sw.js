@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quick-ledger-v1';
+const CACHE_NAME = 'quick-ledger-v2';
 const ASSETS = [
   './',
   './index.html',
