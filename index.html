@@ -101,11 +101,15 @@
             <div id="budget-threshold-mark" class="absolute top-0 bottom-0 w-0.5 bg-[var(--foreground)]/30" style="left: 80%;"></div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 text-xs pt-0.5">
-            <span id="pulse-daily-safe" class="font-medium tabular-nums truncate"></span>
+          <div class="space-y-2 pt-0.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span id="pulse-days-left" class="text-[var(--muted-foreground)] font-medium tabular-nums"></span>
+              <span id="pulse-daily-safe" class="font-semibold tabular-nums"></span>
+            </div>
             <button id="btn-goto-accounts" type="button"
-              class="shrink-0 text-[var(--muted-foreground)] hover:text-[var(--foreground)] tabular-nums transition-colors cursor-pointer">
-              <span id="mini-accounts-line"></span> →
+              class="w-full flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] tabular-nums transition-colors cursor-pointer">
+              <span id="mini-accounts-line" class="truncate"></span>
+              <span class="shrink-0">戶口 →</span>
             </button>
           </div>
         </div>
@@ -1321,18 +1325,20 @@
         bar.style.width = `${Math.min(pct, 100)}%`;
         bar.style.backgroundColor = overCycle ? 'var(--error)' : isWarn ? 'var(--warning)' : 'var(--primary)';
 
+        const daysEl = document.getElementById('pulse-days-left');
         const pulseEl = document.getElementById('pulse-daily-safe');
         if (isCurrent) {
           const { daysLeft, remaining, perDay } = getDynamicPaydayAllowance(cycleExpense);
-          const tag = payday === 1 ? `尚餘${daysLeft}日` : `${daysLeft}日後出糧`;
+          daysEl.textContent = payday === 1 ? `尚餘 ${daysLeft} 日` : `${daysLeft} 日後出糧`;
           if (remaining <= 0) {
             pulseEl.style.color = 'var(--error)';
-            pulseEl.textContent = `${tag} · 建議節流`;
+            pulseEl.textContent = '已超預算 · 建議節流';
           } else {
             pulseEl.style.color = 'var(--foreground)';
-            pulseEl.textContent = `${tag} · 日均可用 ${formatHKD(perDay)}`;
+            pulseEl.textContent = `日均可用 ${formatHKD(perDay)}`;
           }
         } else {
+          daysEl.textContent = `${shortC}結算`;
           pulseEl.style.color = overCycle ? 'var(--error)' : 'var(--muted-foreground)';
           pulseEl.textContent = overCycle ? `${shortC}超支` : `${shortC}預算內`;
         }
