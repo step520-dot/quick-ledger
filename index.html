@@ -168,6 +168,7 @@
               <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
                 <button id="acc-boc" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">中銀</button>
                 <button id="acc-hangseng" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">恒生</button>
+                <button id="acc-futu" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer">富途</button>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -291,15 +292,16 @@
 
       <!-- ==================== TAB 3: 戶口 ==================== -->
       <section id="view-accounts" class="hidden space-y-4">
-        <!-- 1. Dual Account Balances -->
+        <!-- 1. Three-Account Balances (BOC, Hang Seng, Futu NiuNiu) -->
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <p class="text-xs text-[var(--muted-foreground)]">兩個戶口總現金</p>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs text-[var(--muted-foreground)]">三個戶口總資產</p>
               <p id="stat-total-cash" class="text-2xl font-bold tabular-nums leading-tight mt-0.5">HK$0</p>
+              <p id="stat-assets-breakdown" class="text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5"></p>
             </div>
             <button id="btn-open-calibrate" type="button"
-              class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:opacity-85 cursor-pointer">
+              class="h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs font-medium text-[var(--foreground)] hover:opacity-85 cursor-pointer shrink-0">
               校準餘額
             </button>
           </div>
@@ -323,6 +325,17 @@
             </div>
           </div>
 
+          <div id="card-futu" class="rounded-xl bg-[var(--content)] border border-transparent p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold">富途牛牛</span>
+                <span class="text-xs text-[var(--muted-foreground)]">投資戶口</span>
+              </div>
+              <p id="futu-cycle-net" class="text-xs text-[var(--muted-foreground)] tabular-nums truncate"></p>
+            </div>
+            <p id="bal-futu" class="text-base font-bold tabular-nums shrink-0" style="color: var(--chart-1);">HK$0</p>
+          </div>
+
           <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[var(--card-border)]">
             <div class="rounded-xl bg-[var(--content)] px-2.5 py-2">
               <p class="text-xs text-[var(--muted-foreground)]">本期收入</p>
@@ -343,7 +356,7 @@
         <form id="form-transfer" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
           <div>
             <h2 class="text-sm font-semibold">戶口轉帳</h2>
-            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">中銀↔恒生互轉唔計支出；過數俾其他人會計入「轉帳他人」</p>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">自己三個戶口互轉／入富途唔計支出；過數俾其他人會計入「轉帳他人」</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -354,6 +367,14 @@
             <button id="dir-hs-boc" type="button" class="p-2.5 rounded-xl border text-left transition-all cursor-pointer">
               <p class="text-xs font-semibold">恒生 → 中銀</p>
               <p class="text-xs text-[var(--muted-foreground)] mt-0.5">轉返用 · 唔計支出</p>
+            </button>
+            <button id="dir-to-futu" type="button" class="p-2.5 rounded-xl border text-left transition-all cursor-pointer">
+              <p class="text-xs font-semibold">入富途投資</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">入金牛牛 · 唔計支出</p>
+            </button>
+            <button id="dir-from-futu" type="button" class="p-2.5 rounded-xl border text-left transition-all cursor-pointer">
+              <p class="text-xs font-semibold">富途提現</p>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">出金返銀行 · 唔計支出</p>
             </button>
           </div>
 
@@ -367,7 +388,7 @@
           </button>
 
           <div id="transfer-other-account-row" class="hidden flex items-center justify-between gap-2 text-xs">
-            <span class="text-[var(--muted-foreground)]">由邊個戶口過數：</span>
+            <span id="transfer-bank-label" class="text-[var(--muted-foreground)]">由邊個戶口過數：</span>
             <div class="inline-flex rounded-lg bg-[var(--content)] p-0.5">
               <button id="tf-from-boc" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all">中銀</button>
               <button id="tf-from-hs" type="button" class="px-2.5 py-1 rounded-md font-medium cursor-pointer transition-all">恒生</button>
@@ -411,6 +432,7 @@
                 <option value="expense">中銀支出</option>
                 <option value="income">中銀出糧/收入</option>
                 <option value="transfer">中銀→恒生備用</option>
+                <option value="transfer_futu">中銀→富途投資</option>
               </select>
               <input id="rec-title" type="text" placeholder="項目名"
                 class="col-span-4 h-9 px-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
@@ -518,6 +540,11 @@
           <input id="cal-hs" type="number" inputmode="decimal" step="0.01"
             class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
         </div>
+        <div>
+          <label for="cal-futu" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">富途牛牛（投資總值）結餘（HK$）</label>
+          <input id="cal-futu" type="number" inputmode="decimal" step="0.01"
+            class="w-full h-11 px-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm font-semibold tabular-nums focus:outline-none focus:border-[var(--primary)]" />
+        </div>
       </div>
       <button id="btn-save-calibrate" type="button"
         class="w-full h-11 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
@@ -567,6 +594,7 @@
             <select id="edit-account" class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm">
               <option value="boc">中銀（出糧 / 日常）</option>
               <option value="hangseng">恒生（備用現金）</option>
+              <option value="futu">富途牛牛（投資）</option>
             </select>
           </div>
           <div id="edit-transfer-dir-wrap" class="hidden">
@@ -574,6 +602,10 @@
             <select id="edit-transfer-dir" class="w-full h-11 px-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-sm">
               <option value="boc_to_hs">中銀 → 恒生</option>
               <option value="hs_to_boc">恒生 → 中銀</option>
+              <option value="boc_to_futu">中銀 → 富途</option>
+              <option value="futu_to_boc">富途 → 中銀</option>
+              <option value="hs_to_futu">恒生 → 富途</option>
+              <option value="futu_to_hs">富途 → 恒生</option>
             </select>
           </div>
         </div>
@@ -691,7 +723,7 @@
       }
 
       const STORAGE_KEY = 'quickledger_hk_pwa_v1';
-      const ACCOUNT_NAMES = { boc: '中銀', hangseng: '恒生' };
+      const ACCOUNT_NAMES = { boc: '中銀', hangseng: '恒生', futu: '富途' };
 
       const BASE_CATEGORIES = [
         { id: 'food', label: '飲食', color: 'var(--chart-1)', keywords: ['飯', '麵', '米線', '譚仔', '午餐', '早餐', '晚餐', '宵夜', '茶', '咖啡', 'starbucks', '麥當勞', '壽司', '壽司郎', '大快活', '大家樂', '薩莉亞', '飲嘢', '奶茶', '燒味', '買餸', '麵包', '蛋糕', '外賣', 'foodpanda', 'keeta', '食', '邊爐', '放題'] },
@@ -713,7 +745,8 @@
       };
       const DEFAULT_RECURRING = [
         { id: 'rec_1', type: 'income', title: '中銀出糧', amount: 18500, category: 'income', account: 'boc' },
-        { id: 'rec_2', type: 'transfer', title: '存備用現金去恒生', amount: 12000, category: 'transfer', fromAccount: 'boc', toAccount: 'hangseng' },
+        { id: 'rec_2', type: 'transfer', title: '存備用現金去恒生', amount: 9000, category: 'transfer', fromAccount: 'boc', toAccount: 'hangseng' },
+        { id: 'rec_futu', type: 'transfer', title: '入金富途牛牛投資', amount: 3000, category: 'transfer', fromAccount: 'boc', toAccount: 'futu' },
         { id: 'rec_3', type: 'expense', title: '家用 / 雜費', amount: 1500, category: 'bills', account: 'boc' },
         { id: 'rec_4', type: 'expense', title: '手機電話費', amount: 168, category: 'bills', account: 'boc' },
         { id: 'rec_5', type: 'expense', title: 'Netflix 月費', amount: 93, category: 'fun', account: 'boc' }
@@ -835,7 +868,7 @@
       function createFreshEmptyState() {
         return {
           settings: { paydayDay: 28, monthlyBudget: 4000, dailyBudget: 250, bocLowThreshold: 2000, warnPercent: 80, soundEnabled: true },
-          accounts: { bocInitial: 0, hangsengInitial: 0 },
+          accounts: { bocInitial: 0, hangsengInitial: 0, futuInitial: 0 },
           chips: { expense: [...DEFAULT_CHIPS.expense], income: [...DEFAULT_CHIPS.income] },
           recurring: DEFAULT_RECURRING.map((r) => ({ ...r })),
           learnedKeywords: {},
@@ -859,7 +892,7 @@
           return d >= currRange.start ? d : currRange.start;
         };
         const base = createFreshEmptyState();
-        base.accounts = { bocInitial: 4500, hangsengInitial: 22000 };
+        base.accounts = { bocInitial: 4500, hangsengInitial: 22000, futuInitial: 6000 };
         base.transactions = [
           { id: 'd1', type: 'expense', account: 'boc', title: '譚仔三哥米線', amount: 58, category: 'food', date: t, time: '12:45' },
           { id: 'd2', type: 'expense', account: 'boc', title: '港鐵 + 巴士', amount: 24.5, category: 'transport', date: t, time: '09:10' },
@@ -873,7 +906,8 @@
           { id: 'd9', type: 'expense', account: 'boc', title: '八達通自動增值', amount: 500, category: 'transport', date: safeDayInCurr(7), time: '08:30' },
           { id: 'd10', type: 'expense', account: 'boc', title: '家用 / 雜費', amount: 1500, category: 'bills', date: dateOffsetInCycle(curr, 3, payday), time: '14:00' },
           { id: 'd11', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(curr, 0, payday), time: '09:00' },
-          { id: 'd12', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 12000, category: 'transfer', date: dateOffsetInCycle(curr, 1, payday), time: '10:15' },
+          { id: 'd12', type: 'transfer', fromAccount: 'boc', toAccount: 'hangseng', title: '存備用現金去恒生', amount: 9000, category: 'transfer', date: dateOffsetInCycle(curr, 1, payday), time: '10:15' },
+          { id: 'd12f', type: 'transfer', fromAccount: 'boc', toAccount: 'futu', title: '入金富途牛牛投資', amount: 3000, category: 'transfer', date: dateOffsetInCycle(curr, 1, payday), time: '10:20' },
           { id: 'd13', type: 'income', account: 'boc', title: 'Carousell 賣二手耳機', amount: 450, category: 'income', date: safeDayInCurr(6), time: '16:40' },
 
           { id: 'h1_0', type: 'income', account: 'boc', title: '中銀出糧', amount: 18500, category: 'income', date: dateOffsetInCycle(c1, 0, payday), time: '09:00' },
@@ -929,7 +963,8 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.settings && Array.isArray(parsed.transactions)) {
-              if (!parsed.accounts) parsed.accounts = { bocInitial: 0, hangsengInitial: 0 };
+              if (!parsed.accounts) parsed.accounts = { bocInitial: 0, hangsengInitial: 0, futuInitial: 0 };
+              if (typeof parsed.accounts.futuInitial !== 'number') parsed.accounts.futuInitial = 0;
               if (!parsed.chips) parsed.chips = { expense: [...DEFAULT_CHIPS.expense], income: [...DEFAULT_CHIPS.income] };
               if (!Array.isArray(parsed.recurring)) parsed.recurring = DEFAULT_RECURRING.map((r) => ({ ...r }));
               if (!parsed.learnedKeywords) parsed.learnedKeywords = {};
@@ -1134,20 +1169,25 @@
       function getAccountBalances() {
         let boc = Number(state.accounts.bocInitial) || 0;
         let hangseng = Number(state.accounts.hangsengInitial) || 0;
+        let futu = Number(state.accounts.futuInitial) || 0;
         for (const tx of state.transactions) {
           if (tx.type === 'transfer') {
             if (tx.fromAccount === 'boc') boc -= tx.amount;
             else if (tx.fromAccount === 'hangseng') hangseng -= tx.amount;
+            else if (tx.fromAccount === 'futu') futu -= tx.amount;
             if (tx.toAccount === 'boc') boc += tx.amount;
             else if (tx.toAccount === 'hangseng') hangseng += tx.amount;
+            else if (tx.toAccount === 'futu') futu += tx.amount;
           } else {
             const acc = tx.account || 'boc';
             const delta = tx.type === 'income' ? tx.amount : -tx.amount;
             if (acc === 'hangseng') hangseng += delta;
+            else if (acc === 'futu') futu += delta;
             else boc += delta;
           }
         }
-        return { boc, hangseng, total: boc + hangseng };
+        const cashTotal = boc + hangseng;
+        return { boc, hangseng, futu, cashTotal, total: cashTotal + futu };
       }
 
       function txInCycle(tx, cycleKey) {
@@ -1159,7 +1199,7 @@
       function getCycleTotals(cycleKey = selectedCycle) {
         const t = todayStr();
         const isCurrent = cycleKey === currentCycleKey();
-        let cycleExpense = 0, cycleIncome = 0, todayExpense = 0, netToHangSeng = 0;
+        let cycleExpense = 0, cycleIncome = 0, todayExpense = 0, netToHangSeng = 0, netToFutu = 0;
         for (const tx of state.transactions) {
           if (!txInCycle(tx, cycleKey)) continue;
           if (tx.type === 'expense') {
@@ -1168,13 +1208,15 @@
           } else if (tx.type === 'income') {
             cycleIncome += tx.amount;
           } else if (tx.type === 'transfer') {
-            if (tx.fromAccount === 'boc' && tx.toAccount === 'hangseng') netToHangSeng += tx.amount;
-            else if (tx.fromAccount === 'hangseng' && tx.toAccount === 'boc') netToHangSeng -= tx.amount;
+            if (tx.toAccount === 'hangseng') netToHangSeng += tx.amount;
+            else if (tx.fromAccount === 'hangseng') netToHangSeng -= tx.amount;
+            if (tx.toAccount === 'futu') netToFutu += tx.amount;
+            else if (tx.fromAccount === 'futu') netToFutu -= tx.amount;
           }
         }
         const net = cycleIncome - cycleExpense;
         const savingsRate = cycleIncome > 0 ? Math.round((net / cycleIncome) * 100) : null;
-        return { cycleExpense, cycleIncome, todayExpense, net, savingsRate, netToHangSeng };
+        return { cycleExpense, cycleIncome, todayExpense, net, savingsRate, netToHangSeng, netToFutu };
       }
 
       function getDynamicPaydayAllowance(cycleExpense) {
@@ -1294,7 +1336,7 @@
         const currKey = currentCycleKey();
         const isCurrent = selectedCycle === currKey;
         const { cycleExpense, todayExpense } = getCycleTotals(selectedCycle);
-        const { boc, hangseng } = getAccountBalances();
+        const { boc, hangseng, futu } = getAccountBalances();
         const { monthlyBudget, dailyBudget, warnPercent } = state.settings;
         const shortC = formatShortCycle(selectedCycle);
         const payday = getPayday();
@@ -1343,7 +1385,7 @@
           pulseEl.textContent = overCycle ? `${shortC}超支` : `${shortC}預算內`;
         }
 
-        document.getElementById('mini-accounts-line').textContent = `中銀 $${formatCompactHKD(boc)} · 恒生 $${formatCompactHKD(hangseng)}`;
+        document.getElementById('mini-accounts-line').textContent = `中銀 $${formatCompactHKD(boc)} · 恒生 $${formatCompactHKD(hangseng)} · 富途 $${formatCompactHKD(futu)}`;
         document.getElementById('tx-today-pill').textContent = isCurrent && todayExpense > 0 ? `今日洗 ${formatHKD(todayExpense)}` : '';
 
         const banner = document.getElementById('alarm-banner');
@@ -1398,6 +1440,7 @@
         document.getElementById('type-other-tf').className = currentEntryKind === 'other_tf' ? activeBtn : idleBtn;
         document.getElementById('acc-boc').className = currentAccount === 'boc' ? activeBtn : idleBtn;
         document.getElementById('acc-hangseng').className = currentAccount === 'hangseng' ? activeBtn : idleBtn;
+        document.getElementById('acc-futu').className = currentAccount === 'futu' ? activeBtn : idleBtn;
         document.getElementById('day-today').className = entryDayMode === 'today' ? activeBtn : idleBtn;
         document.getElementById('day-yesterday').className = entryDayMode === 'yesterday' ? activeBtn : idleBtn;
 
@@ -1552,12 +1595,13 @@
       }
 
       function renderAccountsTab() {
-        const { boc, hangseng, total } = getAccountBalances();
-        const { cycleExpense, cycleIncome, savingsRate, netToHangSeng } = getCycleTotals(selectedCycle);
+        const { boc, hangseng, futu, cashTotal, total } = getAccountBalances();
+        const { cycleExpense, cycleIncome, savingsRate, netToHangSeng, netToFutu } = getCycleTotals(selectedCycle);
         const lowLine = Number(state.settings.bocLowThreshold) || 0;
         const bocLow = lowLine > 0 && boc < lowLine;
 
         document.getElementById('stat-total-cash').textContent = formatHKD(total);
+        document.getElementById('stat-assets-breakdown').textContent = `銀行現金 ${formatHKD(cashTotal)} · 富途投資 ${formatHKD(futu)}`;
         const bocEl = document.getElementById('bal-boc');
         bocEl.textContent = formatHKD(boc);
         bocEl.style.color = bocLow ? 'var(--warning)' : 'var(--foreground)';
@@ -1577,6 +1621,11 @@
           ? `本期淨存入 +${formatHKD(netToHangSeng)}`
           : netToHangSeng < 0 ? `本期轉返中銀 ${formatHKD(Math.abs(netToHangSeng))}` : '本期未有互轉';
 
+        document.getElementById('bal-futu').textContent = formatHKD(futu);
+        document.getElementById('futu-cycle-net').textContent = netToFutu > 0
+          ? `本期淨投入 +${formatHKD(netToFutu)}`
+          : netToFutu < 0 ? `本期提現 ${formatHKD(Math.abs(netToFutu))}` : '本期未有出入金 · 轉帳唔計支出';
+
         document.getElementById('acc-cycle-income').textContent = `+${formatHKD(cycleIncome)}`;
         document.getElementById('acc-cycle-expense').textContent = formatHKD(cycleExpense);
         const rateEl = document.getElementById('acc-savings-rate');
@@ -1587,20 +1636,36 @@
         const idleCard = 'p-2.5 rounded-xl border border-[var(--border)] bg-transparent text-left opacity-70 hover:opacity-100 transition-all cursor-pointer';
         document.getElementById('dir-boc-hs').className = transferDirection === 'boc_to_hs' ? activeCard : idleCard;
         document.getElementById('dir-hs-boc').className = transferDirection === 'hs_to_boc' ? activeCard : idleCard;
+        document.getElementById('dir-to-futu').className = transferDirection === 'to_futu' ? activeCard : idleCard;
+        document.getElementById('dir-from-futu').className = transferDirection === 'from_futu' ? activeCard : idleCard;
         document.getElementById('dir-to-other').className = (transferDirection === 'to_other' ? activeCard : idleCard) + ' w-full flex items-center justify-between gap-2';
 
         const isOther = transferDirection === 'to_other';
-        document.getElementById('transfer-other-account-row').classList.toggle('hidden', !isOther);
+        const isToFutu = transferDirection === 'to_futu';
+        const isFromFutu = transferDirection === 'from_futu';
+        const needsBankRow = isOther || isToFutu || isFromFutu;
+        document.getElementById('transfer-other-account-row').classList.toggle('hidden', !needsBankRow);
+        document.getElementById('transfer-bank-label').textContent = isOther
+          ? '由邊個戶口過數：'
+          : isToFutu ? '由邊個戶口入金去富途：' : '提現去邊個戶口：';
+
         const tfA = 'px-2.5 py-1 rounded-md font-semibold bg-[var(--card)] text-[var(--foreground)] shadow-xs cursor-pointer';
         const tfI = 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] cursor-pointer';
         document.getElementById('tf-from-boc').className = transferOtherFrom === 'boc' ? tfA : tfI;
         document.getElementById('tf-from-hs').className = transferOtherFrom === 'hangseng' ? tfA : tfI;
-        document.getElementById('input-transfer-note').placeholder = isOther ? '轉俾邊個（例：阿明夾飯錢）' : '備註（可留空）';
+
+        document.getElementById('input-transfer-note').placeholder = isOther
+          ? '轉俾邊個（例：阿明夾飯錢）'
+          : isToFutu ? '備註（例：月供 ETF / 美股）'
+          : isFromFutu ? '備註（例：富途出金）'
+          : '備註（可留空）';
         document.getElementById('btn-transfer-submit').textContent = isOther
           ? `確認從${ACCOUNT_NAMES[transferOtherFrom]}轉帳俾他人（計入支出）`
+          : isToFutu ? `確認由${ACCOUNT_NAMES[transferOtherFrom]}入金富途牛牛（唔計支出）`
+          : isFromFutu ? `確認由富途牛牛提現至${ACCOUNT_NAMES[transferOtherFrom]}（唔計支出）`
           : '確認自己互轉（唔計入支出）';
 
-        const chipAmts = isOther ? [100, 200, 500, 1000, 2000] : [1000, 2000, 5000, 10000];
+        const chipAmts = isOther ? [100, 200, 500, 1000, 2000] : [1000, 2000, 3000, 5000, 10000];
         const tfChips = document.getElementById('tf-amount-chips');
         tfChips.innerHTML = '';
         chipAmts.forEach((amt) => {
@@ -1625,7 +1690,11 @@
           let amtText = `-${formatHKD(item.amount)}`, amtColor = 'var(--foreground)';
           let tag = `${ACCOUNT_NAMES[item.account || 'boc']} · ${getCategoryMeta(item.category).label}`;
           if (item.type === 'income') { amtText = `+${formatHKD(item.amount)}`; amtColor = 'var(--success)'; }
-          else if (item.type === 'transfer') { amtText = formatHKD(item.amount); amtColor = 'var(--muted-foreground)'; tag = '中銀 → 恒生'; }
+          else if (item.type === 'transfer') {
+            amtText = formatHKD(item.amount);
+            amtColor = 'var(--muted-foreground)';
+            tag = `${ACCOUNT_NAMES[item.fromAccount || 'boc']} → ${ACCOUNT_NAMES[item.toAccount || 'hangseng']}`;
+          }
           row.innerHTML = `
             <label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer">
               <input type="checkbox" data-rec-check="${item.id}" ${already ? '' : 'checked'} class="w-4 h-4 accent-[var(--primary)] shrink-0" />
@@ -1871,7 +1940,7 @@
         document.getElementById('edit-amount').value = tx.amount;
         document.getElementById('edit-date').value = tx.date;
         document.getElementById('edit-account').value = tx.account || 'boc';
-        document.getElementById('edit-transfer-dir').value = tx.fromAccount === 'hangseng' ? 'hs_to_boc' : 'boc_to_hs';
+        document.getElementById('edit-transfer-dir').value = getTransferDirKey(tx.fromAccount, tx.toAccount);
         document.getElementById('form-new-category').classList.add('hidden');
         renderEditModalControls();
         editModal.classList.remove('hidden');
@@ -1950,6 +2019,7 @@
       document.getElementById('type-other-tf').addEventListener('click', () => { currentEntryKind = 'other_tf'; renderEntryControls(); });
       document.getElementById('acc-boc').addEventListener('click', () => { currentAccount = 'boc'; renderEntryControls(); });
       document.getElementById('acc-hangseng').addEventListener('click', () => { currentAccount = 'hangseng'; renderEntryControls(); });
+      document.getElementById('acc-futu').addEventListener('click', () => { currentAccount = 'futu'; renderEntryControls(); });
       document.getElementById('day-today').addEventListener('click', () => { entryDayMode = 'today'; renderEntryControls(); });
       document.getElementById('day-yesterday').addEventListener('click', () => { entryDayMode = 'yesterday'; renderEntryControls(); });
       document.getElementById('btn-toggle-input-mode').addEventListener('click', () => { inputMode = inputMode === 'smart' ? 'twofield' : 'smart'; renderEntryControls(); });
@@ -2007,6 +2077,8 @@
 
       document.getElementById('dir-boc-hs').addEventListener('click', () => { transferDirection = 'boc_to_hs'; renderAccountsTab(); });
       document.getElementById('dir-hs-boc').addEventListener('click', () => { transferDirection = 'hs_to_boc'; renderAccountsTab(); });
+      document.getElementById('dir-to-futu').addEventListener('click', () => { transferDirection = 'to_futu'; renderAccountsTab(); });
+      document.getElementById('dir-from-futu').addEventListener('click', () => { transferDirection = 'from_futu'; renderAccountsTab(); });
       document.getElementById('dir-to-other').addEventListener('click', () => { transferDirection = 'to_other'; renderAccountsTab(); });
       document.getElementById('tf-from-boc').addEventListener('click', () => { transferOtherFrom = 'boc'; renderAccountsTab(); });
       document.getElementById('tf-from-hs').addEventListener('click', () => { transferOtherFrom = 'hangseng'; renderAccountsTab(); });
@@ -2019,6 +2091,10 @@
         if (!Number.isFinite(amount) || amount <= 0) { showToast('請輸入轉帳金額', 'warning'); amtEl.focus(); return; }
         if (transferDirection === 'to_other') {
           addTransaction({ type: 'expense', account: transferOtherFrom, title: noteEl.value.trim() || '轉帳俾其他人', amount, category: 'transfer_out' });
+        } else if (transferDirection === 'to_futu') {
+          addTransaction({ type: 'transfer', fromAccount: transferOtherFrom, toAccount: 'futu', title: noteEl.value.trim() || '入金富途牛牛投資', amount, category: 'transfer' });
+        } else if (transferDirection === 'from_futu') {
+          addTransaction({ type: 'transfer', fromAccount: 'futu', toAccount: transferOtherFrom, title: noteEl.value.trim() || `由富途牛牛提現至${ACCOUNT_NAMES[transferOtherFrom]}`, amount, category: 'transfer' });
         } else {
           const fromAccount = transferDirection === 'boc_to_hs' ? 'boc' : 'hangseng';
           const toAccount = transferDirection === 'boc_to_hs' ? 'hangseng' : 'boc';
@@ -2032,12 +2108,15 @@
       });
       document.getElementById('form-add-recurring').addEventListener('submit', (e) => {
         e.preventDefault();
-        const type = document.getElementById('rec-type').value;
+        const rawType = document.getElementById('rec-type').value;
         const title = document.getElementById('rec-title').value.trim();
         const amount = parseFloat(document.getElementById('rec-amount').value);
         if (!title || !Number.isFinite(amount) || amount <= 0) { showToast('請輸入固定項目名同金額', 'warning'); return; }
+        const type = rawType === 'transfer_futu' ? 'transfer' : rawType;
         const entry = { id: 'rec_' + Date.now(), type, title, amount: Math.round(amount * 100) / 100, category: detectCategory(title, type) };
-        if (type === 'transfer') { entry.fromAccount = 'boc'; entry.toAccount = 'hangseng'; } else { entry.account = 'boc'; }
+        if (rawType === 'transfer') { entry.fromAccount = 'boc'; entry.toAccount = 'hangseng'; }
+        else if (rawType === 'transfer_futu') { entry.fromAccount = 'boc'; entry.toAccount = 'futu'; }
+        else { entry.account = 'boc'; }
         state.recurring.push(entry);
         saveState();
         document.getElementById('rec-title').value = ''; document.getElementById('rec-amount').value = '';
@@ -2085,11 +2164,27 @@
         reader.readAsText(file);
       });
 
+      const TRANSFER_DIR_MAP = {
+        boc_to_hs: ['boc', 'hangseng'],
+        hs_to_boc: ['hangseng', 'boc'],
+        boc_to_futu: ['boc', 'futu'],
+        futu_to_boc: ['futu', 'boc'],
+        hs_to_futu: ['hangseng', 'futu'],
+        futu_to_hs: ['futu', 'hangseng']
+      };
+      function getTransferDirKey(fromAcc, toAcc) {
+        for (const [k, [f, t]] of Object.entries(TRANSFER_DIR_MAP)) {
+          if (f === fromAcc && t === toAcc) return k;
+        }
+        return 'boc_to_hs';
+      }
+
       const calModal = document.getElementById('modal-calibrate');
       document.getElementById('btn-open-calibrate').addEventListener('click', () => {
         const b = getAccountBalances();
         document.getElementById('cal-boc').value = Math.round(b.boc * 100) / 100;
         document.getElementById('cal-hs').value = Math.round(b.hangseng * 100) / 100;
+        document.getElementById('cal-futu').value = Math.round(b.futu * 100) / 100;
         calModal.classList.remove('hidden'); calModal.classList.add('flex');
       });
       const closeCal = () => { calModal.classList.add('hidden'); calModal.classList.remove('flex'); };
@@ -2098,12 +2193,14 @@
       document.getElementById('btn-save-calibrate').addEventListener('click', () => {
         const tb = parseFloat(document.getElementById('cal-boc').value);
         const th = parseFloat(document.getElementById('cal-hs').value);
-        if (!Number.isFinite(tb) || !Number.isFinite(th)) { showToast('請輸入有效數字', 'warning'); return; }
+        const tf = parseFloat(document.getElementById('cal-futu').value);
+        if (!Number.isFinite(tb) || !Number.isFinite(th) || !Number.isFinite(tf)) { showToast('請輸入有效數字', 'warning'); return; }
         const curr = getAccountBalances();
-        state.accounts.bocInitial = Math.round((state.accounts.bocInitial + (tb - curr.boc)) * 100) / 100;
-        state.accounts.hangsengInitial = Math.round((state.accounts.hangsengInitial + (th - curr.hangseng)) * 100) / 100;
+        state.accounts.bocInitial = Math.round(((Number(state.accounts.bocInitial) || 0) + (tb - curr.boc)) * 100) / 100;
+        state.accounts.hangsengInitial = Math.round(((Number(state.accounts.hangsengInitial) || 0) + (th - curr.hangseng)) * 100) / 100;
+        state.accounts.futuInitial = Math.round(((Number(state.accounts.futuInitial) || 0) + (tf - curr.futu)) * 100) / 100;
         saveState(); closeCal(); renderAll();
-        showToast('已對齊中銀同恒生餘額');
+        showToast('已對齊中銀、恒生同富途餘額');
       });
 
       document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
@@ -2148,8 +2245,9 @@
         tx.date = date;
         if (editingType === 'transfer') {
           const dir = document.getElementById('edit-transfer-dir').value;
-          tx.fromAccount = dir === 'hs_to_boc' ? 'hangseng' : 'boc';
-          tx.toAccount = dir === 'hs_to_boc' ? 'boc' : 'hangseng';
+          const [fromAcc, toAcc] = TRANSFER_DIR_MAP[dir] || ['boc', 'hangseng'];
+          tx.fromAccount = fromAcc;
+          tx.toAccount = toAcc;
           tx.category = 'transfer';
           delete tx.account;
         } else {
